@@ -2427,12 +2427,12 @@ class App(Tk):
         map_container.columnconfigure(2, weight=1)
 
         # Mapeamento 1
-        m1_frame = ttk.Labelframe(map_container, text=translate("Mapeamento 1", self.language), padding=6)
+        m1_frame = ttk.Labelframe(map_container, text=translate("Mapeamento 1: Uma categoria única vai para a categoria pai.", self.language), padding=6)
         m1_frame.grid(row=0, column=0, sticky="nsew", padx=(0, 3))
 
         ttk.Label(
             m1_frame,
-            text=translate("Uma categoria única vai para a categoria pai. Junta a categoria e todas as subcategorias e sub-subcategorias.", self.language),
+            text=translate("Junta a categoria e todas as subcategorias e sub-subcategorias.", self.language),
             font=("Segoe UI", 8),
             foreground=GRAY_600
         ).pack(anchor="w", pady=(0, 4))
@@ -2454,12 +2454,12 @@ class App(Tk):
         ttk.Button(m1_frame, text=translate("Adicionar", self.language), command=self._add_map1_rule, width=12).pack(anchor="e", pady=(4, 0))
 
         # Mapeamento 2
-        m2_frame = ttk.Labelframe(map_container, text=translate("Mapeamento 2", self.language), padding=6)
+        m2_frame = ttk.Labelframe(map_container, text=translate("Mapeamento 2: Todas as subcategorias são agrupadas numa categoria pai.", self.language), padding=6)
         m2_frame.grid(row=0, column=1, sticky="nsew", padx=(3, 3))
 
         ttk.Label(
             m2_frame,
-            text=translate("Todas as subcategorias são agrupadas numa categoria pai. Junta todas as subcategorias diretamente numa categoria pai sem a categoria.", self.language),
+            text=translate("Junta todas as subcategorias diretamente numa categoria pai sem a categoria.", self.language),
             font=("Segoe UI", 8),
             foreground=GRAY_600
         ).pack(anchor="w", pady=(0, 4))
@@ -2479,12 +2479,12 @@ class App(Tk):
         ttk.Button(m2_frame, text=translate("Adicionar", self.language), command=self._add_map2_rule, width=12).pack(anchor="e", pady=(4, 0))
 
         # Mapeamento 3
-        m3_frame = ttk.Labelframe(map_container, text=translate("Mapeamento 3", self.language), padding=6)
+        m3_frame = ttk.Labelframe(map_container, text=translate("Mapeamento 3: Uma subcategoria única vai para a categoria pai.", self.language), padding=6)
         m3_frame.grid(row=0, column=2, sticky="nsew", padx=(3, 0))
 
         ttk.Label(
             m3_frame,
-            text=translate("Uma subcategoria única vai para a categoria pai. Uma só linha da subcategoria escolhida vai para a categoria pai.", self.language),
+            text=translate("Uma só linha da subcategoria escolhida vai para a categoria pai.", self.language),
             font=("Segoe UI", 8),
             foreground=GRAY_600
         ).pack(anchor="w", pady=(0, 4))
@@ -2534,7 +2534,7 @@ class App(Tk):
         self._refresh_adv_rules_list()
 
         # Direita: Pré-visualização com regras aplicadas
-        preview_frame = ttk.Labelframe(rules_preview_container, text=translate("Pré-visualização do ficheiro convertido", self.language), padding=4)
+        preview_frame = ttk.Labelframe(rules_preview_container, text=translate("Pré-visualização do ficheiro convertido: NÃO É JÁ O FICHEIRO CONVERTIDO", self.language), padding=4)
         preview_frame.grid(row=0, column=1, sticky="nsew", padx=(4, 0))
         preview_frame.columnconfigure(0, weight=1)
         preview_frame.rowconfigure(0, weight=1)
@@ -4459,11 +4459,13 @@ class App(Tk):
                             c = r.get("category", "")
                             s = r.get("subcategory", "")
                             p = r.get("parent_category", "")
+                            mode = int(r.get("mapping_mode", 2))
+                            map_name = "Mapeamento 1" if mode == 2 else ("Mapeamento 2" if mode == 1 else "Mapeamento 3")
                             if not c and s:
-                                self._adv_rules_listbox.insert(tk.END, f"[P{r.get('priority', 0)}] Subcat: {s} -> {p}")
+                                self._adv_rules_listbox.insert(tk.END, f"[P{r.get('priority', 0)}] [{map_name}] Subcat: {s} -> {p}")
                             else:
                                 sub_txt = f" > {s}" if s else " (Todas subcats)"
-                                self._adv_rules_listbox.insert(tk.END, f"[P{r.get('priority', 0)}] Cat: {c}{sub_txt} -> {p}")
+                                self._adv_rules_listbox.insert(tk.END, f"[P{r.get('priority', 0)}] [{map_name}] Cat: {c}{sub_txt} -> {p}")
                 else:
                     self._adv_rules_listbox.insert(tk.END, "(Nenhuma regra avançada configurada)")
         except Exception:
@@ -4485,10 +4487,12 @@ class App(Tk):
                 else:
                     c = r.get("category", "")
                     s = r.get("subcategory", "")
+                    mode = int(r.get("mapping_mode", 2))
+                    map_name = "Mapeamento 1" if mode == 2 else ("Mapeamento 2" if mode == 1 else "Mapeamento 3")
                     if not c and s:
-                        desc = f"Subcat: {s}"
+                        desc = f"[{map_name}] Subcat: {s}"
                     else:
-                        desc = f"Cat: {c}" + (f" > {s}" if s else "")
+                        desc = f"[{map_name}] Cat: {c}" + (f" > {s}" if s else "")
                 cat = r.get("parent_category", "")
                 if messagebox.askyesno("Remover Regra", f"Remover a regra:\n'{desc} → {cat}'?", parent=self):
                     remove_keyword_rule(index)
@@ -5447,6 +5451,8 @@ class App(Tk):
         )
         notas.pack(fill="both", expand=True)
         notas.insert("1.0", """
+        v0.6.10 (2026-11-30)
+        - UI: Adicionada identificação explícita do tipo de mapeamento ([Mapeamento 1], [Mapeamento 2], [Mapeamento 3]) na lista de regras configuradas para evitar confusão entre os modos.
         v0.6.9 (2026-11-30)
         - Correção: Ajuste visual dos títulos e descrições dos Mapeamentos 1, 2 e 3 (sem quebras de linha artificiais nos títulos das molduras).
         v0.6.8 (2026-11-30)
