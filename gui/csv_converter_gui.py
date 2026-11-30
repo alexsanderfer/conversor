@@ -2518,18 +2518,36 @@ class App(Tk):
         # Container lado a lado: Lista de Regras + Preview
         rules_preview_container = ttk.Frame(frm)
         rules_preview_container.pack(fill="both", expand=True, pady=(2, 4))
-        rules_preview_container.columnconfigure(0, weight=1)
+        rules_preview_container.columnconfigure(0, weight=2)
         rules_preview_container.columnconfigure(1, weight=2)
         rules_preview_container.rowconfigure(0, weight=1)
 
         # Esquerda: Lista de Regras
         list_frame = ttk.Labelframe(rules_preview_container, text=translate("Regras configuradas", self.language), padding=4)
         list_frame.grid(row=0, column=0, sticky="nsew", padx=(0, 4))
-        self._adv_rules_listbox = tk.Listbox(list_frame, height=8, relief="sunken", bg=GRAY_100, font=("Consolas", 8), selectmode="single")
-        adv_scroll = ttk.Scrollbar(list_frame, orient="vertical", command=self._adv_rules_listbox.yview)
-        self._adv_rules_listbox.configure(yscrollcommand=adv_scroll.set)
-        self._adv_rules_listbox.pack(side="left", fill="both", expand=True)
-        adv_scroll.pack(side="right", fill="y")
+        list_frame.rowconfigure(0, weight=1)
+        list_frame.columnconfigure(0, weight=1)
+
+        adv_scroll = ttk.Scrollbar(list_frame, orient="vertical")
+        adv_scroll_x = ttk.Scrollbar(list_frame, orient="horizontal")
+
+        self._adv_rules_listbox = tk.Listbox(
+            list_frame,
+            height=10,
+            relief="sunken",
+            bg=GRAY_100,
+            font=("Consolas", 9),
+            selectmode="single",
+            yscrollcommand=adv_scroll.set,
+            xscrollcommand=adv_scroll_x.set
+        )
+        adv_scroll.config(command=self._adv_rules_listbox.yview)
+        adv_scroll_x.config(command=self._adv_rules_listbox.xview)
+
+        self._adv_rules_listbox.grid(row=0, column=0, sticky="nsew")
+        adv_scroll.grid(row=0, column=1, sticky="ns")
+        adv_scroll_x.grid(row=1, column=0, sticky="ew")
+
         self._adv_rules_listbox.bind("<Double-Button-1>", lambda e: self._remove_advanced_keyword_rule())
         self._refresh_adv_rules_list()
 
@@ -4454,20 +4472,19 @@ class App(Tk):
                     for r in rules:
                         if "keywords" in r:
                             kws = ", ".join(r.get("keywords", []))
-                            self._adv_rules_listbox.insert(tk.END, f"[P{r.get('priority', 0)}] [Legado] {kws} -> {r.get('parent_category', '')}")
+                            self._adv_rules_listbox.insert(tk.END, f"(P{r.get('priority', 0)}) [Legado] {kws} -> {r.get('parent_category', '')}")
                         else:
                             c = r.get("category", "")
                             s = r.get("subcategory", "")
                             p = r.get("parent_category", "")
+                            priority = r.get("priority", 0)
                             mode = int(r.get("mapping_mode", 2))
-                            if mode == 2:
-                                sub_txt = f" > {s}" if s else " (com subcategorias)"
-                                self._adv_rules_listbox.insert(tk.END, f"[P{r.get('priority', 0)}] [Mapeamento 1] {c}{sub_txt} → {p} (Pai > Categoria > Subcat)")
-                            elif mode == 1:
-                                sub_txt = f" > {s}" if s else " (todas as subcategorias diretas)"
-                                self._adv_rules_listbox.insert(tk.END, f"[P{r.get('priority', 0)}] [Mapeamento 2] {c}{sub_txt} → {p} (Pai > Subcat, sem categoria)")
+                            map_num = "1" if mode == 2 else ("2" if mode == 1 else "3")
+                            if mode == 3:
+                                source_cat = s if s else c
                             else:
-                                self._adv_rules_listbox.insert(tk.END, f"[P{r.get('priority', 0)}] [Mapeamento 3] Subcat: {s} → {p} (Pai > Subcat)")
+                                source_cat = c + (f" > {s}" if s else "")
+                            self._adv_rules_listbox.insert(tk.END, f"(P{priority}) Map {map_num}: {source_cat} > {p}")
                 else:
                     self._adv_rules_listbox.insert(tk.END, "(Nenhuma regra avançada configurada)")
         except Exception:
@@ -4489,15 +4506,16 @@ class App(Tk):
                 else:
                     c = r.get("category", "")
                     s = r.get("subcategory", "")
+                    p = r.get("parent_category", "")
+                    priority = r.get("priority", 0)
                     mode = int(r.get("mapping_mode", 2))
-                    if mode == 2:
-                        desc = f"[Mapeamento 1] {c}" + (f" > {s}" if s else " (com subcategorias)")
-                    elif mode == 1:
-                        desc = f"[Mapeamento 2] {c}" + (f" > {s}" if s else " (sem categoria)")
+                    map_num = "1" if mode == 2 else ("2" if mode == 1 else "3")
+                    if mode == 3:
+                        source_cat = s if s else c
                     else:
-                        desc = f"[Mapeamento 3] Subcat: {s}"
-                cat = r.get("parent_category", "")
-                if messagebox.askyesno("Remover Regra", f"Remover a regra:\n'{desc} → {cat}'?", parent=self):
+                        source_cat = c + (f" > {s}" if s else "")
+                    desc = f"(P{priority}) Map {map_num}: {source_cat} > {p}"
+                if messagebox.askyesno("Remover Regra", f"Remover a regra:\n'{desc}'?", parent=self):
                     remove_keyword_rule(index)
                     self._refresh_adv_rules_list()
                     # A categoria deixa de estar mapeada: volta a aparecer na coluna 1.
@@ -5454,6 +5472,10 @@ class App(Tk):
         )
         notas.pack(fill="both", expand=True)
         notas.insert("1.0", """
+        v0.6.13 (2026-11-30)
+        - UI: Adicionada barra de deslocamento horizontal e mais largura à lista de regras configuradas para evitar que nomes compridos fiquem escondidos.
+        v0.6.12 (2026-11-30)
+        - UI: Formato da lista de regras atualizado para Map X: "<categoria>" (<categoria minúscula>) > "<caminho>", padronizando Mapeamento 1, Mapeamento 2 e Mapeamento 3.
         v0.6.11 (2026-11-30)
         - UI: Descrições detalhadas na lista de regras configuradas para diferenciar claramente Mapeamento 1 (Pai > Categoria > Subcat) e Mapeamento 2 (Pai > Subcat, sem categoria), evitando qualquer ambiguidade.
         v0.6.10 (2026-11-30)
