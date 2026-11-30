@@ -4454,8 +4454,11 @@ class App(Tk):
                             c = r.get("category", "")
                             s = r.get("subcategory", "")
                             p = r.get("parent_category", "")
-                            sub_txt = f" > {s}" if s else " (Todas subcats)"
-                            self._adv_rules_listbox.insert(tk.END, f"[P{r.get('priority', 0)}] Cat: {c}{sub_txt} -> {p}")
+                            if not c and s:
+                                self._adv_rules_listbox.insert(tk.END, f"[P{r.get('priority', 0)}] Subcat: {s} -> {p}")
+                            else:
+                                sub_txt = f" > {s}" if s else " (Todas subcats)"
+                                self._adv_rules_listbox.insert(tk.END, f"[P{r.get('priority', 0)}] Cat: {c}{sub_txt} -> {p}")
                 else:
                     self._adv_rules_listbox.insert(tk.END, "(Nenhuma regra avançada configurada)")
         except Exception:
@@ -4475,7 +4478,12 @@ class App(Tk):
                 if "keywords" in r:
                     desc = ", ".join(r.get("keywords", []))
                 else:
-                    desc = f"Cat: {r.get('category','')}" + (f" > {r.get('subcategory','')}" if r.get('subcategory','') else "")
+                    c = r.get("category", "")
+                    s = r.get("subcategory", "")
+                    if not c and s:
+                        desc = f"Subcat: {s}"
+                    else:
+                        desc = f"Cat: {c}" + (f" > {s}" if s else "")
                 cat = r.get("parent_category", "")
                 if messagebox.askyesno("Remover Regra", f"Remover a regra:\n'{desc} → {cat}'?", parent=self):
                     remove_keyword_rule(index)
@@ -5434,6 +5442,8 @@ class App(Tk):
         )
         notas.pack(fill="both", expand=True)
         notas.insert("1.0", """
+        v0.6.3 (2026-11-30)
+        - Correção: Mapeamento 3 passa a permitir adicionar regras baseadas apenas na subcategoria, sem exigir preenchimento da categoria principal.
         v0.6.2 (2026-11-30)
         - Categorias I: remodelação da aba para os 3 tipos de mapeamento (Mapeamento 1, Mapeamento 2, Mapeamento 3) com ordem correta e campos específicos.
         - Categorias I: adição de painel de pré-visualização (preview) lado a lado com a lista de regras aplicadas.

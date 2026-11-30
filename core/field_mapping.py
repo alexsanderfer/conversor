@@ -714,7 +714,7 @@ def add_keyword_rule(category: str, subcategory: str, parent_category: str, prio
         cat_str = str(category).strip()
         subcat_str = str(subcategory).strip()
         parent_str = str(parent_category).strip()
-        if not cat_str or not parent_str:
+        if not (cat_str or subcat_str) or not parent_str:
             return False
         rules = get_keyword_rules()
         rules.append({
@@ -823,7 +823,11 @@ def apply_keyword_rules(
         else:
             rule_cat = str(rule.get("category", "")).strip().lower()
             rule_sub = str(rule.get("subcategory", "")).strip().lower()
-            if rule_cat and rule_cat == fam_norm:
+            if not rule_cat and rule_sub:
+                text = f"{fam_norm} {sub_norm}"
+                if rule_sub in text or rule_sub == sub_norm:
+                    return (parent, "subcategory", mode) if return_rule_type else parent
+            elif rule_cat and rule_cat == fam_norm:
                 if not rule_sub:
                     return (parent, "category_direct", mode) if return_rule_type else parent
                 elif rule_sub == sub_norm or rule_sub in sub_norm:
@@ -850,7 +854,9 @@ def get_compiled_keyword_rules():
         else:
             rule_cat = str(rule.get("category", "")).strip().lower()
             rule_sub = str(rule.get("subcategory", "")).strip().lower()
-            if rule_cat:
+            if not rule_cat and rule_sub:
+                keyword_list.append((rule_sub, parent, mode))
+            elif rule_cat:
                 if rule_sub:
                     exact_map.setdefault((rule_cat, rule_sub), (parent, mode))
                 else:

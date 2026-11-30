@@ -75,7 +75,18 @@ class TestCategoryMappingModes(unittest.TestCase):
         # Modo 3 espera apenas "Tecnologia/Portateis"
         self.assertEqual(res, "Tecnologia/Portateis")
 
-    def test_filter_to_rules_only(self):
+    def test_individual_mapping_mode_3_subcat_only(self):
+        """Verifica se add_keyword_rule aceita subcategoria sem categoria principal (Modo 3)."""
+        from core.field_mapping import add_keyword_rule, get_keyword_rules, set_keyword_rules
+        set_keyword_rules([])
+        success = add_keyword_rule("", "Apple > iPhone", "iPhones", priority=10, mapping_mode=3)
+        self.assertTrue(success)
+        rules = get_keyword_rules()
+        self.assertEqual(len(rules), 1)
+        self.assertEqual(rules[0]["category"], "")
+        self.assertEqual(rules[0]["subcategory"], "Apple > iPhone")
+        self.assertEqual(rules[0]["parent_category"], "iPhones")
+        self.assertEqual(rules[0]["mapping_mode"], 3)
         """Verifica se process_csv com filter_to_rules_only=True converte apenas linhas com regras."""
         import tempfile
         from gui.csv_converter_gui import process_csv
