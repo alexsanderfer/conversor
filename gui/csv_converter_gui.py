@@ -492,7 +492,13 @@ def build_categories(
             elif mapping_mode == 3:
                 # Mapeamento 3: Envia apenas a subcategoria diretamente sob a categoria pai (Pai > Subcategoria)
                 result = []
-                if sub_familia:
+                if sub_sub_familia and sub_familia:
+                    cat3 = f"{massive_parent}/{sub_familia}/{sub_sub_familia}"
+                    parts = cat3.split('/')
+                    if len(parts) > 4:
+                        cat3 = '/'.join(parts[:4])
+                    result.append(cat3)
+                elif sub_familia:
                     cat2 = f"{massive_parent}/{sub_familia}"
                     parts = cat2.split('/')
                     if len(parts) > 4:
@@ -647,11 +653,11 @@ def build_categories(
         sub_sub_familia = get_mapped_value(row, "sub_sub_familia", mapping)
         if compiled_rules is not None:
             kw_parent, rule_type, mapping_mode = apply_compiled_keyword_rules(
-                familia, sub_familia, compiled_rules, return_rule_type=True
+                familia, sub_familia, sub_sub_familia, compiled_rules, return_rule_type=True
             )
         else:
             kw_parent, rule_type, mapping_mode = apply_keyword_rules(
-                familia, sub_familia, return_rule_type=True
+                familia, sub_familia, sub_sub_familia, return_rule_type=True
             )
         if kw_parent:
             if mapping_mode == 1:
@@ -675,7 +681,13 @@ def build_categories(
             elif mapping_mode == 3:
                 # Mapeamento 3: Envia apenas a subcategoria para a categoria pai escolhida (Pai > Subcategoria)
                 result = []
-                if sub_familia:
+                if sub_sub_familia and sub_familia:
+                    cat3 = f"{kw_parent}/{sub_familia}/{sub_sub_familia}"
+                    parts = cat3.split('/')
+                    if len(parts) > 4:
+                        cat3 = '/'.join(parts[:4])
+                    result.append(cat3)
+                elif sub_familia:
                     cat2 = f"{kw_parent}/{sub_familia}"
                     parts = cat2.split('/')
                     if len(parts) > 4:
@@ -2414,9 +2426,16 @@ class App(Tk):
         map_container.columnconfigure(1, weight=1)
         map_container.columnconfigure(2, weight=1)
 
-        # Mapeamento 1: Uma categoria única vai para a categoria pai. Junta a categoria e todas as subcategorias e sub-subcategorias.
-        m1_frame = ttk.Labelframe(map_container, text=translate("Mapeamento 1: Uma categoria única vai para a categoria pai. Junta a categoria e todas as subcategorias e sub-subcategorias.", self.language), padding=6)
+        # Mapeamento 1
+        m1_frame = ttk.Labelframe(map_container, text=translate("Mapeamento 1", self.language), padding=6)
         m1_frame.grid(row=0, column=0, sticky="nsew", padx=(0, 3))
+
+        ttk.Label(
+            m1_frame,
+            text=translate("Uma categoria única vai para a categoria pai. Junta a categoria e todas as subcategorias e sub-subcategorias.", self.language),
+            font=("Segoe UI", 8),
+            foreground=GRAY_600
+        ).pack(anchor="w", pady=(0, 4))
 
         m1_controls = ttk.Frame(m1_frame)
         m1_controls.pack(fill="x", pady=2)
@@ -2434,9 +2453,16 @@ class App(Tk):
 
         ttk.Button(m1_frame, text=translate("Adicionar", self.language), command=self._add_map1_rule, width=12).pack(anchor="e", pady=(4, 0))
 
-        # Mapeamento 2: Todas as subcategorias são agrupadas numa categoria pai. Junta todas as subcategorias diretamente numa categoria pai sem a categoria.
-        m2_frame = ttk.Labelframe(map_container, text=translate("Mapeamento 2: Todas as subcategorias são agrupadas numa categoria pai.\nJunta todas as subcategorias diretamente numa categoria pai sem a categoria.", self.language), padding=6)
+        # Mapeamento 2
+        m2_frame = ttk.Labelframe(map_container, text=translate("Mapeamento 2", self.language), padding=6)
         m2_frame.grid(row=0, column=1, sticky="nsew", padx=(3, 3))
+
+        ttk.Label(
+            m2_frame,
+            text=translate("Todas as subcategorias são agrupadas numa categoria pai. Junta todas as subcategorias diretamente numa categoria pai sem a categoria.", self.language),
+            font=("Segoe UI", 8),
+            foreground=GRAY_600
+        ).pack(anchor="w", pady=(0, 4))
 
         m2_controls = ttk.Frame(m2_frame)
         m2_controls.pack(fill="x", pady=2)
@@ -2452,9 +2478,16 @@ class App(Tk):
 
         ttk.Button(m2_frame, text=translate("Adicionar", self.language), command=self._add_map2_rule, width=12).pack(anchor="e", pady=(4, 0))
 
-        # Mapeamento 3: Uma subcategoria única vai para a categoria pai. Uma só linha da subcategoria escolhida vai para a categoria pai.
-        m3_frame = ttk.Labelframe(map_container, text=translate("Mapeamento 3: Uma subcategoria única vai para a categoria pai.\nUma só linha da subcategoria escolhida vai para a categoria pai.", self.language), padding=6)
+        # Mapeamento 3
+        m3_frame = ttk.Labelframe(map_container, text=translate("Mapeamento 3", self.language), padding=6)
         m3_frame.grid(row=0, column=2, sticky="nsew", padx=(3, 0))
+
+        ttk.Label(
+            m3_frame,
+            text=translate("Uma subcategoria única vai para a categoria pai. Uma só linha da subcategoria escolhida vai para a categoria pai.", self.language),
+            font=("Segoe UI", 8),
+            foreground=GRAY_600
+        ).pack(anchor="w", pady=(0, 4))
 
         m3_controls = ttk.Frame(m3_frame)
         m3_controls.pack(fill="x", pady=2)
@@ -5414,6 +5447,8 @@ class App(Tk):
         )
         notas.pack(fill="both", expand=True)
         notas.insert("1.0", """
+        v0.6.9 (2026-11-30)
+        - Correção: Ajuste visual dos títulos e descrições dos Mapeamentos 1, 2 e 3 (sem quebras de linha artificiais nos títulos das molduras).
         v0.6.8 (2026-11-30)
         - Correção: Mapeamento 1 (mapping_mode=2) passa a incluir corretamente a categoria original como filha da pai (Pai > Categoria > Subcategoria), diferenciando-se do Mapeamento 2 (que agrupa subcategorias diretamente na pai sem a categoria).
         v0.6.7 (2026-11-30)

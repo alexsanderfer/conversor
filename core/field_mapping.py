@@ -801,8 +801,16 @@ def remove_highlights_brands_keyword_rule(index: int) -> bool:
         return False
 
 
+def _matches_path(path: str, src: str) -> bool:
+    if not path or not src:
+        return False
+    if path == src:
+        return True
+    return path.startswith(src + " > ") or src in path
+
+
 def apply_keyword_rules(
-    familia: str, sub_familia: str = "", return_rule_type: bool = False
+    familia: str, sub_familia: str = "", sub_sub_familia: str = "", return_rule_type: bool = False
 ):
     """
     Aplica as regras de mapeamento avançado baseadas em Categoria e Subcategoria do fornecedor.
@@ -810,13 +818,16 @@ def apply_keyword_rules(
     """
     fam_norm = str(familia).strip().lower()
     sub_norm = str(sub_familia).strip().lower()
+    subsub_norm = str(sub_sub_familia).strip().lower()
+    path_full = " > ".join([p for p in [fam_norm, sub_norm, subsub_norm] if p])
+
     for rule in get_keyword_rules():
         parent = str(rule.get("parent_category", "")).strip()
         if not parent:
             continue
         mode = int(rule.get("mapping_mode", 2))
         if "keywords" in rule:
-            text = f"{fam_norm} {sub_norm}"
+            text = f"{fam_norm} {sub_norm} {subsub_norm}"
             for kw in rule.get("keywords", []):
                 if str(kw).strip().lower() and str(kw).strip().lower() in text:
                     return (parent, "keyword", mode) if return_rule_type else parent
@@ -824,13 +835,12 @@ def apply_keyword_rules(
             rule_cat = str(rule.get("category", "")).strip().lower()
             rule_sub = str(rule.get("subcategory", "")).strip().lower()
             if not rule_cat and rule_sub:
-                text = f"{fam_norm} {sub_norm}"
-                if rule_sub in text or rule_sub == sub_norm:
+                if _matches_path(path_full, rule_sub) or rule_sub == sub_norm:
                     return (parent, "subcategory", mode) if return_rule_type else parent
             elif rule_cat and rule_cat == fam_norm:
                 if not rule_sub:
                     return (parent, "category_direct", mode) if return_rule_type else parent
-                elif rule_sub == sub_norm or rule_sub in sub_norm:
+                elif rule_sub == sub_norm or rule_sub in sub_norm or _matches_path(path_full, rule_cat + " > " + rule_sub):
                     return (parent, "subcategory", mode) if return_rule_type else parent
     return ("", "", 2) if return_rule_type else ""
 
@@ -865,22 +875,28 @@ def get_compiled_keyword_rules():
 
 
 def apply_compiled_keyword_rules(
-    familia: str, sub_familia: str, compiled_rules, return_rule_type: bool = False
+    familia: str, sub_familia: str, sub_sub_familia: str = "", compiled_rules=None, return_rule_type: bool = False
 ):
     """
     Aplica regras pré-compiladas de forma ultrarrápida O(1).
     Se return_rule_type=True, retorna tupla (parent, rule_type, mapping_mode).
     """
+    if isinstance(sub_sub_familia, tuple) and compiled_rules is None:
+        compiled_rules = sub_sub_familia
+        sub_sub_familia = ""
+
     exact_map, general_map, keyword_list = compiled_rules
     fam_norm = str(familia).strip().lower()
     sub_norm = str(sub_familia).strip().lower()
+    subsub_norm = str(sub_sub_familia).strip().lower()
+    path_full = " > ".join([p for p in [fam_norm, sub_norm, subsub_norm] if p])
 
     if (fam_norm, sub_norm) in exact_map:
         parent, mode = exact_map[(fam_norm, sub_norm)]
         return (parent, "subcategory", mode) if return_rule_type else parent
 
     for (cat_c, sub_c), (parent, mode) in exact_map.items():
-        if cat_c == fam_norm and sub_c and (sub_c in sub_norm or sub_norm in sub_c):
+        if cat_c == fam_norm and sub_c and (sub_c in sub_norm or sub_norm in sub_c or _matches_path(path_full, cat_c + " > " + sub_c)):
             return (parent, "subcategory", mode) if return_rule_type else parent
 
     if fam_norm in general_map:
@@ -888,9 +904,8 @@ def apply_compiled_keyword_rules(
         return (parent, "category_direct", mode) if return_rule_type else parent
 
     if keyword_list:
-        text = f"{fam_norm} {sub_norm}"
         for kw, parent, mode in keyword_list:
-            if kw in text:
+            if _matches_path(path_full, kw) or kw in f"{fam_norm} {sub_norm} {subsub_norm}":
                 return (parent, "keyword", mode) if return_rule_type else parent
     return ("", "", 2) if return_rule_type else ""
 

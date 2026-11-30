@@ -91,6 +91,10 @@ TRANSLATABLE_STRINGS = (
     "Ocorreu um erro ao gerar as sugestões de agrupamento. Consulte o registo para mais detalhes.",
     "CATEGORIAS ÚNICAS SEM MAPEAMENTO", "(todas as categorias mapeadas)",
     "(nenhuma categoria)",
+    "Mapeamento 1", "Mapeamento 2", "Mapeamento 3",
+    "Uma categoria única vai para a categoria pai. Junta a categoria e todas as subcategorias e sub-subcategorias.",
+    "Todas as subcategorias são agrupadas numa categoria pai. Junta todas as subcategorias diretamente numa categoria pai sem a categoria.",
+    "Uma subcategoria única vai para a categoria pai. Uma só linha da subcategoria escolhida vai para a categoria pai.",
 )
 
 _TRANSLATIONS = {
@@ -416,6 +420,12 @@ _TRANSLATIONS = {
         "CATEGORIAS ÚNICAS SEM MAPEAMENTO": "UNMAPPED UNIQUE CATEGORIES",
         "(todas as categorias mapeadas)": "(all categories mapped)",
         "(nenhuma categoria)": "(no category)",
+        "Mapeamento 1": "Mapping 1",
+        "Mapeamento 2": "Mapping 2",
+        "Mapeamento 3": "Mapping 3",
+        "Uma categoria única vai para a categoria pai. Junta a categoria e todas as subcategorias e sub-subcategorias.": "A single category goes to the parent category. Combines the category and all subcategories and sub-subcategories.",
+        "Todas as subcategorias são agrupadas numa categoria pai. Junta todas as subcategorias diretamente numa categoria pai sem a categoria.": "All subcategories are grouped into a parent category. Combines all subcategories directly into a parent category without the category.",
+        "Uma subcategoria única vai para a categoria pai. Uma só linha da subcategoria escolhida vai para a categoria pai.": "A single subcategory goes to the parent category. Only the chosen subcategory row goes to the parent category.",
     },
 }
 

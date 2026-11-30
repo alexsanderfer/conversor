@@ -87,7 +87,22 @@ class TestCategoryMappingModes(unittest.TestCase):
         self.assertEqual(rules[0]["subcategory"], "Apple > iPhone")
         self.assertEqual(rules[0]["parent_category"], "iPhones")
         self.assertEqual(rules[0]["mapping_mode"], 3)
-        """Verifica se process_csv com filter_to_rules_only=True converte apenas linhas com regras."""
+
+    def test_individual_mapping_mode_3_conversion(self):
+        """Verifica se uma regra de Mapeamento 3 (individual por subcategoria) converte corretamente a linha."""
+        from core.field_mapping import add_keyword_rule, set_keyword_rules, set_category_settings, get_compiled_keyword_rules
+        set_keyword_rules([])
+        set_category_settings(new_categories=[])
+        set_massive_category_rules([])
+        add_keyword_rule("", "Informatica > Portateis", "Tecnologia", priority=10, mapping_mode=3)
+        row = {
+            "familia_principal": "Informatica",
+            "sub_familia": "Portateis",
+            "sub_sub_familia": ""
+        }
+        compiled = get_compiled_keyword_rules()
+        res = build_categories(row, mapping={}, compiled_rules=compiled)
+        self.assertEqual(res, "Tecnologia/Portateis")
         import tempfile
         from gui.csv_converter_gui import process_csv
         add_massive_category_rule(
