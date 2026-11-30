@@ -5434,6 +5434,9 @@ class App(Tk):
         )
         notas.pack(fill="both", expand=True)
         notas.insert("1.0", """
+        v0.6.2 (2026-11-30)
+        - Categorias I: remodelação da aba para os 3 tipos de mapeamento (Mapeamento 1, Mapeamento 2, Mapeamento 3) com ordem correta e campos específicos.
+        - Categorias I: adição de painel de pré-visualização (preview) lado a lado com a lista de regras aplicadas.
         v0.6.1 (2026-11-23)
         - Categorias: ao converter, se existirem regras de mapeamento, a aplicação pergunta se quer converter apenas as linhas com regra ou todas.
         - Categorias: novo indicador no resultado da conversão com o número de linhas ignoradas por não terem regra correspondente.
