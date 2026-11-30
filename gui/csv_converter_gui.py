@@ -4460,12 +4460,14 @@ class App(Tk):
                             s = r.get("subcategory", "")
                             p = r.get("parent_category", "")
                             mode = int(r.get("mapping_mode", 2))
-                            map_name = "Mapeamento 1" if mode == 2 else ("Mapeamento 2" if mode == 1 else "Mapeamento 3")
-                            if not c and s:
-                                self._adv_rules_listbox.insert(tk.END, f"[P{r.get('priority', 0)}] [{map_name}] Subcat: {s} -> {p}")
+                            if mode == 2:
+                                sub_txt = f" > {s}" if s else " (com subcategorias)"
+                                self._adv_rules_listbox.insert(tk.END, f"[P{r.get('priority', 0)}] [Mapeamento 1] {c}{sub_txt} → {p} (Pai > Categoria > Subcat)")
+                            elif mode == 1:
+                                sub_txt = f" > {s}" if s else " (todas as subcategorias diretas)"
+                                self._adv_rules_listbox.insert(tk.END, f"[P{r.get('priority', 0)}] [Mapeamento 2] {c}{sub_txt} → {p} (Pai > Subcat, sem categoria)")
                             else:
-                                sub_txt = f" > {s}" if s else " (Todas subcats)"
-                                self._adv_rules_listbox.insert(tk.END, f"[P{r.get('priority', 0)}] [{map_name}] Cat: {c}{sub_txt} -> {p}")
+                                self._adv_rules_listbox.insert(tk.END, f"[P{r.get('priority', 0)}] [Mapeamento 3] Subcat: {s} → {p} (Pai > Subcat)")
                 else:
                     self._adv_rules_listbox.insert(tk.END, "(Nenhuma regra avançada configurada)")
         except Exception:
@@ -4488,11 +4490,12 @@ class App(Tk):
                     c = r.get("category", "")
                     s = r.get("subcategory", "")
                     mode = int(r.get("mapping_mode", 2))
-                    map_name = "Mapeamento 1" if mode == 2 else ("Mapeamento 2" if mode == 1 else "Mapeamento 3")
-                    if not c and s:
-                        desc = f"[{map_name}] Subcat: {s}"
+                    if mode == 2:
+                        desc = f"[Mapeamento 1] {c}" + (f" > {s}" if s else " (com subcategorias)")
+                    elif mode == 1:
+                        desc = f"[Mapeamento 2] {c}" + (f" > {s}" if s else " (sem categoria)")
                     else:
-                        desc = f"[{map_name}] Cat: {c}" + (f" > {s}" if s else "")
+                        desc = f"[Mapeamento 3] Subcat: {s}"
                 cat = r.get("parent_category", "")
                 if messagebox.askyesno("Remover Regra", f"Remover a regra:\n'{desc} → {cat}'?", parent=self):
                     remove_keyword_rule(index)
@@ -5451,6 +5454,8 @@ class App(Tk):
         )
         notas.pack(fill="both", expand=True)
         notas.insert("1.0", """
+        v0.6.11 (2026-11-30)
+        - UI: Descrições detalhadas na lista de regras configuradas para diferenciar claramente Mapeamento 1 (Pai > Categoria > Subcat) e Mapeamento 2 (Pai > Subcat, sem categoria), evitando qualquer ambiguidade.
         v0.6.10 (2026-11-30)
         - UI: Adicionada identificação explícita do tipo de mapeamento ([Mapeamento 1], [Mapeamento 2], [Mapeamento 3]) na lista de regras configuradas para evitar confusão entre os modos.
         v0.6.9 (2026-11-30)
