@@ -4484,7 +4484,7 @@ class App(Tk):
                                 source_cat = s if s else c
                             else:
                                 source_cat = c + (f" > {s}" if s else "")
-                            self._adv_rules_listbox.insert(tk.END, f"(P{priority}) Map {map_num}: {source_cat} > {p}")
+                            self._adv_rules_listbox.insert(tk.END, f"(P{priority} Map {map_num}): {source_cat} > {p}")
                 else:
                     self._adv_rules_listbox.insert(tk.END, "(Nenhuma regra avançada configurada)")
         except Exception:
@@ -4514,7 +4514,7 @@ class App(Tk):
                         source_cat = s if s else c
                     else:
                         source_cat = c + (f" > {s}" if s else "")
-                    desc = f"(P{priority}) Map {map_num}: {source_cat} > {p}"
+                    desc = f"(P{priority} Map {map_num}): {source_cat} > {p}"
                 if messagebox.askyesno("Remover Regra", f"Remover a regra:\n'{desc}'?", parent=self):
                     remove_keyword_rule(index)
                     self._refresh_adv_rules_list()
