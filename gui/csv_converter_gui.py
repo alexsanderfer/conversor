@@ -2544,11 +2544,12 @@ class App(Tk):
         c_scroll_y.grid(row=0, column=1, sticky="ns")
         c_scroll_x.grid(row=1, column=0, sticky="ew")
 
-        conv_cols = ["Name", "Categories", "Brand", "Price", "Stock", "SKU"]
+        conv_cols = ["Name", "Categories"]
         self._cat_preview_tree["columns"] = conv_cols
         for col in conv_cols:
             self._cat_preview_tree.heading(col, text=col)
-            self._cat_preview_tree.column(col, width=100, anchor="w")
+            width = 220 if col == "Name" else 300
+            self._cat_preview_tree.column(col, width=width, anchor="w")
 
         self._refresh_cat_preview()
 
@@ -4395,7 +4396,7 @@ class App(Tk):
         if rows:
             mapping = load_field_mapping()
             compiled_rules = get_compiled_keyword_rules()
-            conv_cols = ["Name", "Categories", "Brand", "Price", "Stock", "SKU"]
+            conv_cols = ["Name", "Categories"]
             for row in rows[:30]:
                 try:
                     conv = convert_row(row, mapping, compiled_rules=compiled_rules)
@@ -5442,6 +5443,8 @@ class App(Tk):
         )
         notas.pack(fill="both", expand=True)
         notas.insert("1.0", """
+        v0.6.4 (2026-11-30)
+        - Pré-visualização (Categorias I): removidos os campos secundários (preço, stock, brand, SKU, etc.), mantendo apenas "Name" e "Categories".
         v0.6.3 (2026-11-30)
         - Correção: Mapeamento 3 passa a permitir adicionar regras baseadas apenas na subcategoria, sem exigir preenchimento da categoria principal.
         v0.6.2 (2026-11-30)
