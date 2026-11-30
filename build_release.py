@@ -166,10 +166,7 @@ def main() -> int:
         return 0
 
     resultado = build()
-    if resultado != 0:
-        return resultado
-
-    return build_instalador()
+    return resultado
 
 
 if __name__ == "__main__":

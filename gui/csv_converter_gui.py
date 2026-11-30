@@ -5443,6 +5443,8 @@ class App(Tk):
         )
         notas.pack(fill="both", expand=True)
         notas.insert("1.0", """
+        v0.6.5 (2026-11-30)
+        - Build: removida a compilação do instalador setup (Inno Setup), gerando apenas o executável portátil.
         v0.6.4 (2026-11-30)
         - Pré-visualização (Categorias I): removidos os campos secundários (preço, stock, brand, SKU, etc.), mantendo apenas "Name" e "Categories".
         v0.6.3 (2026-11-30)
