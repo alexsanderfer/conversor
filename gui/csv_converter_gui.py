@@ -4484,7 +4484,7 @@ class App(Tk):
                                 source_cat = s if s else c
                             else:
                                 source_cat = c + (f" > {s}" if s else "")
-                            self._adv_rules_listbox.insert(tk.END, f"(P{priority} Map {map_num}): {source_cat} > {p}")
+                            self._adv_rules_listbox.insert(tk.END, f"(P{priority}) Map {map_num}: ({source_cat}) > {p}")
                 else:
                     self._adv_rules_listbox.insert(tk.END, "(Nenhuma regra avançada configurada)")
         except Exception:
@@ -4514,7 +4514,7 @@ class App(Tk):
                         source_cat = s if s else c
                     else:
                         source_cat = c + (f" > {s}" if s else "")
-                    desc = f"(P{priority} Map {map_num}): {source_cat} > {p}"
+                    desc = f"(P{priority}) Map {map_num}: ({source_cat}) > {p}"
                 if messagebox.askyesno("Remover Regra", f"Remover a regra:\n'{desc}'?", parent=self):
                     remove_keyword_rule(index)
                     self._refresh_adv_rules_list()
@@ -5472,6 +5472,8 @@ class App(Tk):
         )
         notas.pack(fill="both", expand=True)
         notas.insert("1.0", """
+        v0.6.15 (2026-11-30)
+        - UI: Formato ajustado para literalmente incluir a categoria única entre parênteses: (P10) Map X: (Categoria Única) > Categoria Pai.
         v0.6.13 (2026-11-30)
         - UI: Adicionada barra de deslocamento horizontal e mais largura à lista de regras configuradas para evitar que nomes compridos fiquem escondidos.
         v0.6.12 (2026-11-30)
