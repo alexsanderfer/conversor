@@ -4398,6 +4398,14 @@ class App(Tk):
             self._cat_preview_tree.delete(item)
 
         filepath = getattr(self, "_last_loaded_filepath", None)
+        if not filepath or not os.path.isfile(filepath):
+            if hasattr(self, "path_var") and self.path_var.get() and os.path.isfile(self.path_var.get().strip()):
+                filepath = self.path_var.get().strip()
+            elif hasattr(self, "fornecedor_var") and self.fornecedor_var.get() and os.path.isfile(self.fornecedor_var.get().strip()):
+                filepath = self.fornecedor_var.get().strip()
+        if filepath and os.path.isfile(filepath):
+            self._last_loaded_filepath = filepath
+
         rows = []
         if filepath and os.path.isfile(filepath):
             try:
@@ -5472,6 +5480,8 @@ class App(Tk):
         )
         notas.pack(fill="both", expand=True)
         notas.insert("1.0", """
+        v0.6.16 (2026-11-30)
+        - UI: Preview de categorias passa a carregar automaticamente o ficheiro carregado/atualizado pelo utilizador.
         v0.6.15 (2026-11-30)
         - UI: Formato ajustado para literalmente incluir a categoria única entre parênteses: (P10) Map X: (Categoria Única) > Categoria Pai.
         v0.6.13 (2026-11-30)
@@ -5924,8 +5934,10 @@ class App(Tk):
         if path:
             self.path_var.set(path)
             set_last_input_file(path)
+            self._last_loaded_filepath = path
             self._update_drop_text(path)
             self._extract_categories_from_file(path)
+            self._refresh_cat_preview()
 
     def _clear_input_file(self):
         """Limpa o campo de seleção de ficheiro e reseta o preview."""
@@ -5953,7 +5965,9 @@ class App(Tk):
         )
         if path:
             self.fornecedor_var.set(path)
+            self._last_loaded_filepath = path
             self._extract_categories_from_file(path)
+            self._refresh_cat_preview()
 
     def _merge(self):
         out_dir = self.out_dir_var.get().strip()
