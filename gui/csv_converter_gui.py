@@ -685,35 +685,27 @@ def build_categories(
                     result = [kw_parent]
                 return format_and_sort_categories(result)
             else:
-                # Mapeamento 2 (Padrão): Categoria única passa a ser filha da pai e arrasta as subcategorias
-                if rule_type == "category_direct":
-                    result = [kw_parent]
-                    if sub_familia:
-                        cat2 = f"{kw_parent}/{sub_familia}"
-                        parts = cat2.split('/')
-                        if len(parts) > 4:
-                            cat2 = '/'.join(parts[:4])
+                # Mapeamento 1 (Padrão / mapping_mode = 2): Categoria única passa a ser filha da pai e arrasta as subcategorias
+                result = [kw_parent]
+                if familia:
+                    prefixed = f"{kw_parent}/{familia}"
+                    if prefixed not in result:
+                        result.append(prefixed)
+                if sub_familia and familia:
+                    cat2 = f"{kw_parent}/{familia}/{sub_familia}"
+                    parts = cat2.split('/')
+                    if len(parts) > 4:
+                        cat2 = '/'.join(parts[:4])
+                    if cat2 not in result:
                         result.append(cat2)
-                    if sub_sub_familia and sub_familia:
-                        cat3 = f"{kw_parent}/{sub_familia}/{sub_sub_familia}"
-                        parts = cat3.split('/')
-                        if len(parts) > 4:
-                            cat3 = '/'.join(parts[:4])
+                if sub_sub_familia and familia and sub_familia:
+                    cat3 = f"{kw_parent}/{familia}/{sub_familia}/{sub_sub_familia}"
+                    parts = cat3.split('/')
+                    if len(parts) > 4:
+                        cat3 = '/'.join(parts[:4])
+                    if cat3 not in result:
                         result.append(cat3)
-                    return format_and_sort_categories(result)
-                else:
-                    if cat_settings.get("use_parent", True):
-                        result = [kw_parent]
-                        for cat_path in categories:
-                            cp = (cat_path or "").strip().strip("/")
-                            if not cp:
-                                continue
-                            prefixed = f"{kw_parent}/{cp}"
-                            if prefixed not in result:
-                                result.append(prefixed)
-                        return format_and_sort_categories(result)
-                    else:
-                        return kw_parent
+                return format_and_sort_categories(result)
     except Exception:
         pass
 
@@ -2423,7 +2415,7 @@ class App(Tk):
         map_container.columnconfigure(2, weight=1)
 
         # Mapeamento 1: Uma categoria única vai para a categoria pai. Junta a categoria e todas as subcategorias e sub-subcategorias.
-        m1_frame = ttk.Labelframe(map_container, text=translate("Mapeamento 1: Uma categoria única vai para a categoria pai.\nJunta a categoria e todas as subcategorias e sub-subcategorias.", self.language), padding=6)
+        m1_frame = ttk.Labelframe(map_container, text=translate("Mapeamento 1: Uma categoria única vai para a categoria pai. Junta a categoria e todas as subcategorias e sub-subcategorias.", self.language), padding=6)
         m1_frame.grid(row=0, column=0, sticky="nsew", padx=(0, 3))
 
         m1_controls = ttk.Frame(m1_frame)
@@ -5422,6 +5414,8 @@ class App(Tk):
         )
         notas.pack(fill="both", expand=True)
         notas.insert("1.0", """
+        v0.6.8 (2026-11-30)
+        - Correção: Mapeamento 1 (mapping_mode=2) passa a incluir corretamente a categoria original como filha da pai (Pai > Categoria > Subcategoria), diferenciando-se do Mapeamento 2 (que agrupa subcategorias diretamente na pai sem a categoria).
         v0.6.7 (2026-11-30)
         - Layout: Mapeamento 1, Mapeamento 2 e Mapeamento 3 alinhados na horizontal (lado a lado, em 3 colunas) na ordem correta.
         v0.6.6 (2026-11-30)
