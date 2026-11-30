@@ -2413,67 +2413,70 @@ class App(Tk):
 
         ttk.Button(frm, text="Guardar todas as configurações de categorias", command=self._save_category_settings, width=45).pack(anchor="w", pady=(4, 0))
 
-        # ---- Três Mapeamentos (Empilhados Verticalmente: Mapeamento 1, Mapeamento 2, Mapeamento 3) ----
+        # ---- Três Mapeamentos (Alinhados na Horizontal: Mapeamento 1, Mapeamento 2, Mapeamento 3) ----
         ttk.Separator(frm, orient="horizontal").pack(fill="x", pady=(10, 6))
 
         map_container = ttk.Frame(frm)
         map_container.pack(fill="x", pady=(0, 6))
+        map_container.columnconfigure(0, weight=1)
+        map_container.columnconfigure(1, weight=1)
+        map_container.columnconfigure(2, weight=1)
 
         # Mapeamento 1: Uma categoria única vai para a categoria pai. Junta a categoria e todas as subcategorias e sub-subcategorias.
-        m1_frame = ttk.Labelframe(map_container, text=translate("Mapeamento 1: Uma categoria única vai para a categoria pai. Junta a categoria e todas as subcategorias e sub-subcategorias.", self.language), padding=6)
-        m1_frame.pack(fill="x", pady=(0, 4))
+        m1_frame = ttk.Labelframe(map_container, text=translate("Mapeamento 1: Uma categoria única vai para a categoria pai.\nJunta a categoria e todas as subcategorias e sub-subcategorias.", self.language), padding=6)
+        m1_frame.grid(row=0, column=0, sticky="nsew", padx=(0, 3))
 
         m1_controls = ttk.Frame(m1_frame)
         m1_controls.pack(fill="x", pady=2)
         ttk.Label(m1_controls, text="Cat.:").pack(side="left", padx=(0, 2))
         self._adv_cat_m1_var = tk.StringVar()
-        self._adv_cat_m1_combo = ttk.Combobox(m1_controls, textvariable=self._adv_cat_m1_var, width=28)
-        self._adv_cat_m1_combo.pack(side="left", fill="x", expand=True, padx=(0, 8))
+        self._adv_cat_m1_combo = ttk.Combobox(m1_controls, textvariable=self._adv_cat_m1_var, width=14)
+        self._adv_cat_m1_combo.pack(side="left", fill="x", expand=True, padx=(0, 4))
         self._adv_cat_combo = self._adv_cat_m1_combo
 
-        ttk.Label(m1_controls, text="Pai:").pack(side="left", padx=(4, 2))
+        ttk.Label(m1_controls, text="Pai:").pack(side="left", padx=(2, 2))
         self._cat_pai_m1_var = tk.StringVar()
-        self._cat_pai_m1_combo = ttk.Combobox(m1_controls, textvariable=self._cat_pai_m1_var, state="readonly", width=24)
-        self._cat_pai_m1_combo.pack(side="left", fill="x", expand=True, padx=(0, 8))
+        self._cat_pai_m1_combo = ttk.Combobox(m1_controls, textvariable=self._cat_pai_m1_var, state="readonly", width=12)
+        self._cat_pai_m1_combo.pack(side="left", fill="x", expand=True, padx=(0, 4))
         self._cat_pai_combo = self._cat_pai_m1_combo
 
-        ttk.Button(m1_controls, text=translate("Adicionar", self.language), command=self._add_map1_rule, width=12).pack(side="left")
+        ttk.Button(m1_frame, text=translate("Adicionar", self.language), command=self._add_map1_rule, width=12).pack(anchor="e", pady=(4, 0))
 
         # Mapeamento 2: Todas as subcategorias são agrupadas numa categoria pai. Junta todas as subcategorias diretamente numa categoria pai sem a categoria.
-        m2_frame = ttk.Labelframe(map_container, text=translate("Mapeamento 2: Todas as subcategorias são agrupadas numa categoria pai. Junta todas as subcategorias diretamente numa categoria pai sem a categoria.", self.language), padding=6)
-        m2_frame.pack(fill="x", pady=(0, 4))
+        m2_frame = ttk.Labelframe(map_container, text=translate("Mapeamento 2: Todas as subcategorias são agrupadas numa categoria pai.\nJunta todas as subcategorias diretamente numa categoria pai sem a categoria.", self.language), padding=6)
+        m2_frame.grid(row=0, column=1, sticky="nsew", padx=(3, 3))
 
         m2_controls = ttk.Frame(m2_frame)
         m2_controls.pack(fill="x", pady=2)
         ttk.Label(m2_controls, text="Cat.:").pack(side="left", padx=(0, 2))
         self._adv_cat_m2_var = tk.StringVar()
-        self._adv_cat_m2_combo = ttk.Combobox(m2_controls, textvariable=self._adv_cat_m2_var, width=28)
-        self._adv_cat_m2_combo.pack(side="left", fill="x", expand=True, padx=(0, 8))
+        self._adv_cat_m2_combo = ttk.Combobox(m2_controls, textvariable=self._adv_cat_m2_var, width=14)
+        self._adv_cat_m2_combo.pack(side="left", fill="x", expand=True, padx=(0, 4))
 
-        ttk.Label(m2_controls, text="Pai:").pack(side="left", padx=(4, 2))
+        ttk.Label(m2_controls, text="Pai:").pack(side="left", padx=(2, 2))
         self._cat_pai_m2_var = tk.StringVar()
-        self._cat_pai_m2_combo = ttk.Combobox(m2_controls, textvariable=self._cat_pai_m2_var, state="readonly", width=24)
-        self._cat_pai_m2_combo.pack(side="left", fill="x", expand=True, padx=(0, 8))
+        self._cat_pai_m2_combo = ttk.Combobox(m2_controls, textvariable=self._cat_pai_m2_var, state="readonly", width=12)
+        self._cat_pai_m2_combo.pack(side="left", fill="x", expand=True, padx=(0, 4))
 
-        ttk.Button(m2_controls, text=translate("Adicionar", self.language), command=self._add_map2_rule, width=12).pack(side="left")
+        ttk.Button(m2_frame, text=translate("Adicionar", self.language), command=self._add_map2_rule, width=12).pack(anchor="e", pady=(4, 0))
 
         # Mapeamento 3: Uma subcategoria única vai para a categoria pai. Uma só linha da subcategoria escolhida vai para a categoria pai.
-        m3_frame = ttk.Labelframe(map_container, text=translate("Mapeamento 3: Uma subcategoria única vai para a categoria pai. Uma só linha da subcategoria escolhida vai para a categoria pai.", self.language), padding=6)
-        m3_frame.pack(fill="x", pady=(0, 4))
+        m3_frame = ttk.Labelframe(map_container, text=translate("Mapeamento 3: Uma subcategoria única vai para a categoria pai.\nUma só linha da subcategoria escolhida vai para a categoria pai.", self.language), padding=6)
+        m3_frame.grid(row=0, column=2, sticky="nsew", padx=(3, 0))
 
         m3_controls = ttk.Frame(m3_frame)
         m3_controls.pack(fill="x", pady=2)
         ttk.Label(m3_controls, text="subcat.:").pack(side="left", padx=(0, 2))
         self._adv_subcat_m3_var = tk.StringVar()
-        self._adv_subcat_m3_combo = ttk.Combobox(m3_controls, textvariable=self._adv_subcat_m3_var, width=28)
-        self._adv_subcat_m3_combo.pack(side="left", fill="x", expand=True, padx=(0, 8))
+        self._adv_subcat_m3_combo = ttk.Combobox(m3_controls, textvariable=self._adv_subcat_m3_var, width=14)
+        self._adv_subcat_m3_combo.pack(side="left", fill="x", expand=True, padx=(0, 4))
 
-        ttk.Label(m3_controls, text="Pai:").pack(side="left", padx=(4, 2))
+        ttk.Label(m3_controls, text="Pai:").pack(side="left", padx=(2, 2))
         self._cat_pai_m3_var = tk.StringVar()
-        self._cat_pai_m3_combo = ttk.Combobox(m3_controls, textvariable=self._cat_pai_m3_var, state="readonly", width=24)
-        self._cat_pai_m3_combo.pack(side="left", fill="x", expand=True, padx=(0, 8))
+        self._cat_pai_m3_combo = ttk.Combobox(m3_controls, textvariable=self._cat_pai_m3_var, state="readonly", width=12)
+        self._cat_pai_m3_combo.pack(side="left", fill="x", expand=True, padx=(0, 4))
 
-        ttk.Button(m3_controls, text=translate("Adicionar", self.language), command=self._add_map3_rule, width=12).pack(side="left")
+        ttk.Button(m3_frame, text=translate("Adicionar", self.language), command=self._add_map3_rule, width=12).pack(anchor="e", pady=(4, 0))
 
         self._refresh_cat_pai_combo()
 
@@ -5419,6 +5422,8 @@ class App(Tk):
         )
         notas.pack(fill="both", expand=True)
         notas.insert("1.0", """
+        v0.6.7 (2026-11-30)
+        - Layout: Mapeamento 1, Mapeamento 2 e Mapeamento 3 alinhados na horizontal (lado a lado, em 3 colunas) na ordem correta.
         v0.6.6 (2026-11-30)
         - Layout: Mapeamento 1, Mapeamento 2 e Mapeamento 3 reorganizados verticalmente (empilhados) na ordem correta.
         - Preview: pré-visualização atualiza-se imediatamente ao apagar ou adicionar regras de categorias.
