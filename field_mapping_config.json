@@ -81,12 +81,12 @@
     "language": "pt-PT",
     "massive_category_rules": [
       {
-        "category_group": "Recondicionados",
-        "parent_category": "Computadores e Eletrónica",
+        "category_group": "Informatica",
+        "parent_category": "Tecnologia",
         "priority": 1,
-        "mapping_mode": 2,
+        "mapping_mode": 3,
         "source_categories": [
-          "Recondicionados"
+          "Informatica"
         ]
       }
     ]

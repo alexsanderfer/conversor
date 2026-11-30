@@ -2413,87 +2413,144 @@ class App(Tk):
 
         ttk.Button(frm, text="Guardar todas as configurações de categorias", command=self._save_category_settings, width=45).pack(anchor="w", pady=(4, 0))
 
-        # ---- Mapeamento Avançado (Mapeamento 1 e Mapeamento 2) ----
+        # ---- Três Mapeamentos (Mapeamento 1, Mapeamento 2, Mapeamento 3) ----
         ttk.Separator(frm, orient="horizontal").pack(fill="x", pady=(10, 6))
 
         map_container = ttk.Frame(frm)
-        map_container.pack(fill="x", pady=(0, 4))
+        map_container.pack(fill="x", pady=(0, 6))
         map_container.columnconfigure(0, weight=1)
         map_container.columnconfigure(1, weight=1)
+        map_container.columnconfigure(2, weight=1)
 
-        # Lado Esquerdo: Mapeamento 1
-        m1_frame = ttk.Frame(map_container)
-        m1_frame.grid(row=0, column=0, sticky="nsew", padx=(0, 10))
-
+        # Mapeamento 1: Uma categoria única vai para a categoria pai. Junta a categoria e todas as subcategorias e sub-subcategorias.
+        m1_frame = ttk.Labelframe(map_container, text="Mapeamento 1", padding=6)
+        m1_frame.grid(row=0, column=0, sticky="nsew", padx=(0, 4))
         ttk.Label(
             m1_frame,
-            text=translate("Mapeamento 1: Seleciona uma categoria única e agrupa todas as suas subcategorias a uma categoia pai.\nNo procedimento o nome da categoria única é substituído pelo nome da categoria pai.", self.language),
+            text=translate("Mapeamento 1: Uma categoria única vai para a categoria pai.\nJunta a categoria e todas as subcategorias e sub-subcategorias.", self.language),
             font=("Segoe UI", 8),
             justify="left",
-            wraplength=480,
+            wraplength=300,
         ).pack(anchor="w", pady=(0, 4))
 
         m1_controls = ttk.Frame(m1_frame)
         m1_controls.pack(fill="x", pady=2)
         ttk.Label(m1_controls, text="Cat.:").pack(side="left", padx=(0, 2))
-        self._adv_cat_var = tk.StringVar()
-        self._adv_cat_combo = ttk.Combobox(m1_controls, textvariable=self._adv_cat_var, width=18)
-        self._adv_cat_combo.pack(side="left", fill="x", expand=True, padx=(0, 4))
+        self._adv_cat_m1_var = tk.StringVar()
+        self._adv_cat_m1_combo = ttk.Combobox(m1_controls, textvariable=self._adv_cat_m1_var, width=12)
+        self._adv_cat_m1_combo.pack(side="left", fill="x", expand=True, padx=(0, 4))
+        self._adv_cat_combo = self._adv_cat_m1_combo
 
         ttk.Label(m1_controls, text="Pai:").pack(side="left", padx=(4, 2))
         self._cat_pai_m1_var = tk.StringVar()
-        self._cat_pai_m1_combo = ttk.Combobox(m1_controls, textvariable=self._cat_pai_m1_var, state="readonly", width=18)
+        self._cat_pai_m1_combo = ttk.Combobox(m1_controls, textvariable=self._cat_pai_m1_var, state="readonly", width=12)
         self._cat_pai_m1_combo.pack(side="left", fill="x", expand=True, padx=(0, 4))
         self._cat_pai_combo = self._cat_pai_m1_combo
 
-        m1_btn_col = ttk.Frame(m1_controls)
-        m1_btn_col.pack(side="left", padx=(4, 0))
-        ttk.Button(m1_btn_col, text=translate("Adicionar Regra", self.language), command=self._add_map1_rule, width=14).pack(fill="x", pady=(0, 2))
-        ttk.Button(m1_btn_col, text=translate("Remover Regra", self.language), command=self._remove_advanced_keyword_rule, width=14).pack(fill="x")
+        ttk.Button(m1_frame, text=translate("Adicionar", self.language), command=self._add_map1_rule, width=12).pack(anchor="e", pady=(4, 0))
 
-        # Lado Direito: Mapeamento 2
-        m2_frame = ttk.Frame(map_container)
-        m2_frame.grid(row=0, column=1, sticky="nsew", padx=(10, 0))
-
+        # Mapeamento 2: Todas as subcategorias são agrupadas numa categoria pai. Junta todas as subcategorias diretamente numa categoria pai sem a categoria.
+        m2_frame = ttk.Labelframe(map_container, text="Mapeamento 2", padding=6)
+        m2_frame.grid(row=0, column=1, sticky="nsew", padx=(4, 4))
         ttk.Label(
             m2_frame,
-            text=translate("Mapeamento 2: Seleciona a categoria única com subcategoria e agrupa na categoria pai.", self.language),
+            text=translate("Mapeamento 2: Todas as subcategorias são agrupadas numa categoria pai.\nJunta todas as subcategorias diretamente numa categoria pai sem a categoria.", self.language),
             font=("Segoe UI", 8),
             justify="left",
-            wraplength=480,
-        ).pack(anchor="w", pady=(0, 16))
+            wraplength=300,
+        ).pack(anchor="w", pady=(0, 4))
 
         m2_controls = ttk.Frame(m2_frame)
         m2_controls.pack(fill="x", pady=2)
-        ttk.Label(m2_controls, text="Subcat.:").pack(side="left", padx=(0, 2))
-        self._adv_subcat_var = tk.StringVar()
-        self._adv_subcat_combo = ttk.Combobox(m2_controls, textvariable=self._adv_subcat_var, width=22)
-        self._adv_subcat_combo.pack(side="left", fill="x", expand=True, padx=(0, 4))
+        ttk.Label(m2_controls, text="Cat.:").pack(side="left", padx=(0, 2))
+        self._adv_cat_m2_var = tk.StringVar()
+        self._adv_cat_m2_combo = ttk.Combobox(m2_controls, textvariable=self._adv_cat_m2_var, width=12)
+        self._adv_cat_m2_combo.pack(side="left", fill="x", expand=True, padx=(0, 4))
 
         ttk.Label(m2_controls, text="Pai:").pack(side="left", padx=(4, 2))
         self._cat_pai_m2_var = tk.StringVar()
-        self._cat_pai_m2_combo = ttk.Combobox(m2_controls, textvariable=self._cat_pai_m2_var, state="readonly", width=18)
+        self._cat_pai_m2_combo = ttk.Combobox(m2_controls, textvariable=self._cat_pai_m2_var, state="readonly", width=12)
         self._cat_pai_m2_combo.pack(side="left", fill="x", expand=True, padx=(0, 4))
 
-        m2_btn_col = ttk.Frame(m2_controls)
-        m2_btn_col.pack(side="left", padx=(4, 0))
-        ttk.Button(m2_btn_col, text=translate("Adicionar Regra", self.language), command=self._add_map2_rule, width=14).pack(fill="x", pady=(0, 2))
-        ttk.Button(m2_btn_col, text=translate("Apagar Tudo", self.language), command=self._remove_all_advanced_keyword_rules, width=14).pack(fill="x")
+        ttk.Button(m2_frame, text=translate("Adicionar", self.language), command=self._add_map2_rule, width=12).pack(anchor="e", pady=(4, 0))
+
+        # Mapeamento 3: Uma subcategoria única vai para a categoria pai. Uma só linha da subcategoria escolhida vai para a categoria pai.
+        m3_frame = ttk.Labelframe(map_container, text="Mapeamento 3", padding=6)
+        m3_frame.grid(row=0, column=2, sticky="nsew", padx=(4, 0))
+        ttk.Label(
+            m3_frame,
+            text=translate("Mapeamento 3: Uma subcategoria única vai para a categoria pai.\nUma só linha da subcategoria escolhida vai para a categoria pai.", self.language),
+            font=("Segoe UI", 8),
+            justify="left",
+            wraplength=300,
+        ).pack(anchor="w", pady=(0, 4))
+
+        m3_controls = ttk.Frame(m3_frame)
+        m3_controls.pack(fill="x", pady=2)
+        ttk.Label(m3_controls, text="subcat.:").pack(side="left", padx=(0, 2))
+        self._adv_subcat_m3_var = tk.StringVar()
+        self._adv_subcat_m3_combo = ttk.Combobox(m3_controls, textvariable=self._adv_subcat_m3_var, width=12)
+        self._adv_subcat_m3_combo.pack(side="left", fill="x", expand=True, padx=(0, 4))
+
+        ttk.Label(m3_controls, text="Pai:").pack(side="left", padx=(4, 2))
+        self._cat_pai_m3_var = tk.StringVar()
+        self._cat_pai_m3_combo = ttk.Combobox(m3_controls, textvariable=self._cat_pai_m3_var, state="readonly", width=12)
+        self._cat_pai_m3_combo.pack(side="left", fill="x", expand=True, padx=(0, 4))
+
+        ttk.Button(m3_frame, text=translate("Adicionar", self.language), command=self._add_map3_rule, width=12).pack(anchor="e", pady=(4, 0))
 
         self._refresh_cat_pai_combo()
 
-        ttk.Label(frm, text=translate("Regras configuradas (mais recente = maior prioridade) — selecione para remover:", self.language), font=("Segoe UI", 9), foreground=GRAY_600).pack(anchor="w", pady=(6, 2))
-        adv_frame = ttk.Frame(frm)
-        adv_frame.pack(fill="both", expand=True)
-        self._adv_rules_listbox = tk.Listbox(adv_frame, height=6, relief="sunken", bg=GRAY_100, font=("Consolas", 8), selectmode="single")
-        adv_scroll = ttk.Scrollbar(adv_frame, orient="vertical", command=self._adv_rules_listbox.yview)
+        # ---- Controlo de Regras e Pré-visualização ----
+        ctrl_row = ttk.Frame(frm)
+        ctrl_row.pack(fill="x", pady=(6, 4))
+        ttk.Label(ctrl_row, text=translate("Selecione uma regra para a remover ou apague tudo.", self.language), font=("Segoe UI", 9), foreground=GRAY_600).pack(side="left")
+
+        btn_r_frame = ttk.Frame(ctrl_row)
+        btn_r_frame.pack(side="right")
+        ttk.Button(btn_r_frame, text=translate("Remover Regra", self.language), command=self._remove_advanced_keyword_rule, width=14).pack(side="left", padx=(0, 4))
+        ttk.Button(btn_r_frame, text=translate("Apagar Tudo", self.language), command=self._remove_all_advanced_keyword_rules, width=14).pack(side="left")
+
+        # Container lado a lado: Lista de Regras + Preview
+        rules_preview_container = ttk.Frame(frm)
+        rules_preview_container.pack(fill="both", expand=True, pady=(2, 4))
+        rules_preview_container.columnconfigure(0, weight=1)
+        rules_preview_container.columnconfigure(1, weight=2)
+        rules_preview_container.rowconfigure(0, weight=1)
+
+        # Esquerda: Lista de Regras
+        list_frame = ttk.Labelframe(rules_preview_container, text=translate("Regras configuradas", self.language), padding=4)
+        list_frame.grid(row=0, column=0, sticky="nsew", padx=(0, 4))
+        self._adv_rules_listbox = tk.Listbox(list_frame, height=8, relief="sunken", bg=GRAY_100, font=("Consolas", 8), selectmode="single")
+        adv_scroll = ttk.Scrollbar(list_frame, orient="vertical", command=self._adv_rules_listbox.yview)
         self._adv_rules_listbox.configure(yscrollcommand=adv_scroll.set)
         self._adv_rules_listbox.pack(side="left", fill="both", expand=True)
         adv_scroll.pack(side="right", fill="y")
         self._adv_rules_listbox.bind("<Double-Button-1>", lambda e: self._remove_advanced_keyword_rule())
         self._refresh_adv_rules_list()
 
-        ttk.Separator(frm, orient="horizontal").pack(fill="x", pady=(10, 6))
+        # Direita: Pré-visualização com regras aplicadas
+        preview_frame = ttk.Labelframe(rules_preview_container, text=translate("Pré-visualização do ficheiro convertido", self.language), padding=4)
+        preview_frame.grid(row=0, column=1, sticky="nsew", padx=(4, 0))
+        preview_frame.columnconfigure(0, weight=1)
+        preview_frame.rowconfigure(0, weight=1)
+
+        self._cat_preview_tree = ttk.Treeview(preview_frame, show="headings", height=8)
+        c_scroll_y = ttk.Scrollbar(preview_frame, orient="vertical", command=self._cat_preview_tree.yview)
+        c_scroll_x = ttk.Scrollbar(preview_frame, orient="horizontal", command=self._cat_preview_tree.xview)
+        self._cat_preview_tree.configure(yscrollcommand=c_scroll_y.set, xscrollcommand=c_scroll_x.set)
+
+        self._cat_preview_tree.grid(row=0, column=0, sticky="nsew")
+        c_scroll_y.grid(row=0, column=1, sticky="ns")
+        c_scroll_x.grid(row=1, column=0, sticky="ew")
+
+        conv_cols = ["Name", "Categories", "Brand", "Price", "Stock", "SKU"]
+        self._cat_preview_tree["columns"] = conv_cols
+        for col in conv_cols:
+            self._cat_preview_tree.heading(col, text=col)
+            self._cat_preview_tree.column(col, width=100, anchor="w")
+
+        self._refresh_cat_preview()
 
         # Listagem em duas colunas: Categorias Únicas e Categorias e Subcategorias
         lists_container = ttk.Frame(frm)
@@ -4201,7 +4258,7 @@ class App(Tk):
         self._refresh_massive_parent_combo()
 
     def _refresh_cat_pai_combo(self):
-        """Preenche os dropdowns de categoria pai (M1 e M2) com as categorias configuradas."""
+        """Preenche os dropdowns de categoria pai (M1, M2, M3) com as categorias configuradas."""
         try:
             cat_settings = get_category_settings()
             new_cats = [c.strip() for c in cat_settings.get("new_categories", []) if c.strip()]
@@ -4209,6 +4266,8 @@ class App(Tk):
                 self._cat_pai_m1_combo["values"] = new_cats
             if hasattr(self, "_cat_pai_m2_combo"):
                 self._cat_pai_m2_combo["values"] = new_cats
+            if hasattr(self, "_cat_pai_m3_combo"):
+                self._cat_pai_m3_combo["values"] = new_cats
             if hasattr(self, "_cat_pai_combo"):
                 self._cat_pai_combo["values"] = new_cats
         except Exception:
@@ -4216,10 +4275,18 @@ class App(Tk):
 
     def _refresh_cat_adv_combos(self):
         try:
+            unique_cats = getattr(self, "_unique_categories", [])
+            subcat_cats = getattr(self, "_subcat_categories", [])
+            if hasattr(self, "_adv_cat_m1_combo"):
+                self._adv_cat_m1_combo["values"] = unique_cats
+            if hasattr(self, "_adv_cat_m2_combo"):
+                self._adv_cat_m2_combo["values"] = unique_cats
+            if hasattr(self, "_adv_subcat_m3_combo"):
+                self._adv_subcat_m3_combo["values"] = subcat_cats
             if hasattr(self, "_adv_cat_combo"):
-                self._adv_cat_combo["values"] = getattr(self, "_unique_categories", [])
+                self._adv_cat_combo["values"] = unique_cats
             if hasattr(self, "_adv_subcat_combo"):
-                self._adv_subcat_combo["values"] = getattr(self, "_subcat_categories", [])
+                self._adv_subcat_combo["values"] = subcat_cats
         except Exception:
             pass
 
@@ -4241,18 +4308,19 @@ class App(Tk):
             self._set_active_profile_global(name)
 
     def _add_map1_rule(self):
-        """Adiciona regra de Mapeamento 1: categoria única (sem subcategoria) substituída pelo nome da categoria pai."""
-        cat_in = self._adv_cat_var.get().strip()
-        parent_cat = self._cat_pai_m1_combo.get().strip() if hasattr(self, "_cat_pai_m1_combo") else self._cat_pai_combo.get().strip()
+        """Mapeamento 1: Uma categoria única vai para a categoria pai. Junta a categoria e todas as subcategorias e sub-subcategorias (mapping_mode=2)."""
+        cat_in = self._adv_cat_m1_var.get().strip() if hasattr(self, "_adv_cat_m1_var") else ""
+        parent_cat = self._cat_pai_m1_combo.get().strip() if hasattr(self, "_cat_pai_m1_combo") else ""
         if not cat_in or not parent_cat:
             messagebox.showwarning(translate("Atenção", self.language), translate("Preencha a Categoria e selecione a Categoria Pai de destino.", self.language), parent=self)
             return
         try:
-            if add_keyword_rule(cat_in, "", parent_cat, priority=10):
-                self._adv_cat_var.set("")
-                self._cat_pai_m1_combo.set("") if hasattr(self, "_cat_pai_m1_combo") else self._cat_pai_combo.set("")
+            if add_keyword_rule(cat_in, "", parent_cat, priority=10, mapping_mode=2):
+                self._adv_cat_m1_var.set("")
+                self._cat_pai_m1_combo.set("")
                 self._refresh_adv_rules_list()
                 self._filter_categories()
+                self._refresh_cat_preview()
                 messagebox.showinfo(translate("Guardado", self.language), translate("Regra de Mapeamento 1 adicionada com sucesso.", self.language), parent=self)
             else:
                 messagebox.showerror(translate("Erro", self.language), translate("Não foi possível guardar a regra.", self.language), parent=self)
@@ -4260,38 +4328,95 @@ class App(Tk):
             messagebox.showerror(translate("Erro", self.language), f"{translate('Erro', self.language)}: {e}", parent=self)
 
     def _add_map2_rule(self):
-        """Adiciona regra de Mapeamento 2: categoria + subcategoria agrupadas a uma categoria pai."""
-        cat_in = self._adv_cat_var.get().strip()
-        subcat_in = self._adv_subcat_var.get().strip()
-        parent_cat = self._cat_pai_m2_combo.get().strip() if hasattr(self, "_cat_pai_m2_combo") else self._cat_pai_combo.get().strip()
-        if not cat_in or not subcat_in or not parent_cat:
-            messagebox.showwarning(translate("Atenção", self.language), translate("Preencha a Categoria, a Subcategoria e selecione a Categoria Pai de destino.", self.language), parent=self)
+        """Mapeamento 2: Todas as subcategorias são agrupadas numa categoria pai. Junta todas as subcategorias diretamente numa categoria pai sem a categoria (mapping_mode=1)."""
+        cat_in = self._adv_cat_m2_var.get().strip() if hasattr(self, "_adv_cat_m2_var") else ""
+        parent_cat = self._cat_pai_m2_combo.get().strip() if hasattr(self, "_cat_pai_m2_combo") else ""
+        if not cat_in or not parent_cat:
+            messagebox.showwarning(translate("Atenção", self.language), translate("Preencha a Categoria e selecione a Categoria Pai de destino.", self.language), parent=self)
             return
         try:
-            if add_keyword_rule(cat_in, subcat_in, parent_cat, priority=10):
-                self._adv_cat_var.set("")
-                self._adv_subcat_var.set("")
-                self._cat_pai_m2_combo.set("") if hasattr(self, "_cat_pai_m2_combo") else self._cat_pai_combo.set("")
+            if add_keyword_rule(cat_in, "", parent_cat, priority=10, mapping_mode=1):
+                self._adv_cat_m2_var.set("")
+                self._cat_pai_m2_combo.set("")
                 self._refresh_adv_rules_list()
                 self._filter_categories()
+                self._refresh_cat_preview()
                 messagebox.showinfo(translate("Guardado", self.language), translate("Regra de Mapeamento 2 adicionada com sucesso.", self.language), parent=self)
             else:
                 messagebox.showerror(translate("Erro", self.language), translate("Não foi possível guardar a regra.", self.language), parent=self)
         except Exception as e:
             messagebox.showerror(translate("Erro", self.language), f"{translate('Erro', self.language)}: {e}", parent=self)
 
+    def _add_map3_rule(self):
+        """Mapeamento 3: Uma subcategoria única vai para a categoria pai. Uma só linha da subcategoria escolhida vai para a categoria pai (mapping_mode=3)."""
+        subcat_in = self._adv_subcat_m3_var.get().strip() if hasattr(self, "_adv_subcat_m3_var") else ""
+        parent_cat = self._cat_pai_m3_combo.get().strip() if hasattr(self, "_cat_pai_m3_combo") else ""
+        if not subcat_in or not parent_cat:
+            messagebox.showwarning(translate("Atenção", self.language), translate("Preencha a Subcategoria e selecione a Categoria Pai de destino.", self.language), parent=self)
+            return
+        try:
+            if add_keyword_rule("", subcat_in, parent_cat, priority=10, mapping_mode=3):
+                self._adv_subcat_m3_var.set("")
+                self._cat_pai_m3_combo.set("")
+                self._refresh_adv_rules_list()
+                self._filter_categories()
+                self._refresh_cat_preview()
+                messagebox.showinfo(translate("Guardado", self.language), translate("Regra de Mapeamento 3 adicionada com sucesso.", self.language), parent=self)
+            else:
+                messagebox.showerror(translate("Erro", self.language), translate("Não foi possível guardar a regra.", self.language), parent=self)
+        except Exception as e:
+            messagebox.showerror(translate("Erro", self.language), f"{translate('Erro', self.language)}: {e}", parent=self)
+
+    def _refresh_cat_preview(self):
+        """Atualiza a pré-visualização do ficheiro convertido com as regras aplicadas na aba Categorias I."""
+        if not hasattr(self, "_cat_preview_tree"):
+            return
+        for item in self._cat_preview_tree.get_children():
+            self._cat_preview_tree.delete(item)
+
+        filepath = getattr(self, "_last_loaded_filepath", None)
+        rows = []
+        if filepath and os.path.isfile(filepath):
+            try:
+                _, rows = _read_csv_any_delimiter(filepath)
+            except Exception:
+                pass
+
+        if not rows:
+            ex_dir = Path(__file__).parent.parent / "csv_examples"
+            if ex_dir.exists():
+                csvs = list(ex_dir.glob("*.csv"))
+                if csvs:
+                    try:
+                        _, rows = _read_csv_any_delimiter(str(csvs[0]))
+                    except Exception:
+                        pass
+
+        if rows:
+            mapping = load_field_mapping()
+            compiled_rules = get_compiled_keyword_rules()
+            conv_cols = ["Name", "Categories", "Brand", "Price", "Stock", "SKU"]
+            for row in rows[:30]:
+                try:
+                    conv = convert_row(row, mapping, compiled_rules=compiled_rules)
+                    vals = [str(conv.get(c, "")) for c in conv_cols]
+                    self._cat_preview_tree.insert("", "end", values=vals)
+                except Exception:
+                    pass
+
     def _remove_all_advanced_keyword_rules(self):
-        """Remove todas as regras de mapeamento avançado (M1 e M2) de uma vez."""
+        """Remove todas as regras de mapeamento avançado de uma vez."""
         rules = get_keyword_rules()
         if not rules:
             messagebox.showinfo(translate("Informação", self.language), translate("Não há regras avançadas para remover.", self.language), parent=self)
             return
-        if messagebox.askyesno(translate("Apagar Tudo", self.language), translate("Tem a certeza que deseja apagar TODAS as regras de mapeamento avançado?", self.language), parent=self):
+        if messagebox.askyesno(translate("Apagar Tudo", self.language), translate("Tem a certeza que deseja apagar TODAS as regras de mapeamento?", self.language), parent=self):
             from core.field_mapping import set_keyword_rules
             set_keyword_rules([])
             self._refresh_adv_rules_list()
             self._filter_categories()
-            messagebox.showinfo(translate("Guardado", self.language), translate("Todas as regras de mapeamento avançado foram removidas.", self.language), parent=self)
+            self._refresh_cat_preview()
+            messagebox.showinfo(translate("Guardado", self.language), translate("Todas as regras de mapeamento foram removidas.", self.language), parent=self)
 
     def _add_advanced_keyword_rule(self):
         """Adiciona uma regra de mapeamento avançado (legacy - usa Cat.: + Subcat.: + Pai:)."""
@@ -4357,6 +4482,7 @@ class App(Tk):
                     self._refresh_adv_rules_list()
                     # A categoria deixa de estar mapeada: volta a aparecer na coluna 1.
                     self._filter_categories()
+                    self._refresh_cat_preview()
             return
         messagebox.showwarning(translate("Atenção", self.language), translate("Selecione uma regra na lista para remover.", self.language), parent=self)
 
