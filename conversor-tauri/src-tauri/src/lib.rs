@@ -100,14 +100,10 @@ fn convert_csv_preview(file_path: String) -> Result<PreviewData, String> {
     let headers = vec![
         "SKU".to_string(),
         "Name".to_string(),
-        "Description".to_string(),
         "Price".to_string(),
         "Stock".to_string(),
         "Category".to_string(),
         "Status".to_string(),
-        "Brand".to_string(),
-        "Barcode".to_string(),
-        "Weight".to_string(),
     ];
 
     let mut rows = Vec::new();
@@ -133,14 +129,10 @@ fn convert_csv_preview(file_path: String) -> Result<PreviewData, String> {
                 let mut map = HashMap::new();
                 map.insert("SKU".to_string(), converted.sku);
                 map.insert("Name".to_string(), converted.name);
-                map.insert("Description".to_string(), converted.description);
                 map.insert("Price".to_string(), converted.price);
                 map.insert("Stock".to_string(), converted.stock);
                 map.insert("Category".to_string(), converted.category);
                 map.insert("Status".to_string(), converted.status);
-                map.insert("Brand".to_string(), converted.brand);
-                map.insert("Barcode".to_string(), converted.barcode);
-                map.insert("Weight".to_string(), converted.weight);
 
                 rows.push(map);
             }
