@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { open } from "@tauri-apps/plugin-dialog";
 import { ReactCompareSlider } from "react-compare-slider";
@@ -8,6 +8,21 @@ interface PreviewData {
   headers: string[];
   rows: Record<string, string>[];
   total_rows: number;
+}
+
+interface AppSettings {
+  profit_margin: number;
+  profit_percentage: number;
+  iva_percentage: number;
+  shipping_cost: number;
+  price_formula: string;
+  language: string;
+}
+
+interface AppConfig {
+  active_profile: string;
+  profiles: Record<string, Record<string, string>>;
+  settings: AppSettings;
 }
 
 type TabType =
@@ -27,9 +42,9 @@ export default function App() {
   const [activeTab, setActiveTab] = useState<TabType>("novo_ficheiro");
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Fornecedores State
-  const [profiles, setProfiles] = useState<string[]>(["Padrão", "Viptronica"]);
-  const [activeProfile, setActiveProfile] = useState<string>("Viptronica");
+  // Fornecedores State (Persistidos no storage/backend Rust)
+  const [profiles, setProfiles] = useState<string[]>(["Padrão"]);
+  const [activeProfile, setActiveProfile] = useState<string>("Padrão");
   const [newProfileName, setNewProfileName] = useState("");
 
   // Novo Ficheiro State
@@ -57,6 +72,64 @@ export default function App() {
 
   // Destino
   const [destFolder, setDestFolder] = useState("C:/Users/Alexsander/Downloads");
+
+  // Carregar configuração do storage/backend Rust ao iniciar
+  useEffect(() => {
+    async function loadStorage() {
+      try {
+        if (typeof invoke === 'function') {
+          const cfg = await invoke<AppConfig>("get_app_config");
+          if (cfg && cfg.profiles) {
+            const profileList = Object.keys(cfg.profiles);
+            if (profileList.length > 0) {
+              setProfiles(profileList);
+            }
+            if (cfg.active_profile && profileList.includes(cfg.active_profile)) {
+              setActiveProfile(cfg.active_profile);
+            }
+            if (cfg.settings) {
+              setProfitEstimated(cfg.settings.profit_percentage.toString());
+              setVatRate(cfg.settings.iva_percentage.toString());
+            }
+          }
+        }
+      } catch (e) {
+        console.error("Erro ao carregar configuração do storage:", e);
+      }
+    }
+    loadStorage();
+  }, []);
+
+  async function saveConfigToStorage(newProfiles: string[], newActive: string) {
+    try {
+      if (typeof invoke === 'function') {
+        const currentCfg = await invoke<AppConfig>("get_app_config").catch(() => null);
+        const profilesMap = currentCfg?.profiles || {};
+
+        // Garantir que todos os perfis existem no mapa
+        newProfiles.forEach(p => {
+          if (!profilesMap[p]) profilesMap[p] = {};
+        });
+
+        const updatedCfg: AppConfig = {
+          active_profile: newActive,
+          profiles: profilesMap,
+          settings: {
+            profit_margin: 1.40,
+            profit_percentage: parseFloat(profitEstimated) || 40.0,
+            iva_percentage: parseFloat(vatRate) || 23.0,
+            shipping_cost: 0.0,
+            price_formula: "margin",
+            language: "pt-PT",
+          }
+        };
+
+        await invoke("save_app_config", { cfg: updatedCfg });
+      }
+    } catch (e) {
+      console.error("Erro ao salvar configuração no storage:", e);
+    }
+  }
 
   async function handleSelectFile(targetType: "novo" | "store" | "supplier" = "novo") {
     setLoadingPreview(true);
@@ -155,14 +228,13 @@ export default function App() {
     }
   }
 
-  // Cálculo de simulação baseado nos produtos REAIS carregados no CSV (previewData)
+  // Simulação baseada nos produtos reais carregados
   const estMargin = parseFloat(profitEstimated) || 0;
   const vat = parseFloat(vatRate) || 0;
   const disc = parseFloat(discountPct) || 0;
   const obtMargin = Math.max(0, estMargin - disc);
 
   const realSimulationRows = previewData ? previewData.rows.slice(0, 50).map((row) => {
-    // Tentar encontrar colunas de preço e nome no CSV real
     const nameKey = Object.keys(row).find(k => k.toLowerCase().includes("nome") || k.toLowerCase().includes("design") || k.toLowerCase().includes("title")) || Object.keys(row)[1] || "";
     const priceKey = Object.keys(row).find(k => k.toLowerCase().includes("preco") || k.toLowerCase().includes("price") || k.toLowerCase().includes("custo")) || Object.keys(row).find(k => !isNaN(parseFloat(row[k]))) || "";
 
@@ -250,13 +322,13 @@ export default function App() {
 
       {/* Main Content Area */}
       <main className="flex-1 p-6 flex flex-col overflow-y-auto bg-white">
-        {/* 1. FORNECEDORES */}
+        {/* 1. FORNECEDORES (Com Storage Persistido) */}
         {activeTab === "fornecedores" && (
           <div className="space-y-6 max-w-5xl">
             <div>
-              <h2 className="text-sm font-bold text-[#1E3A8A]">Gestão de Fornecedores (Perfis)</h2>
+              <h2 className="text-sm font-bold text-[#1E3A8A]">Gestão de Fornecedores (Perfis Persistidos)</h2>
               <p className="text-xs text-[#64748B] mt-1">
-                Aqui pode criar novos fornecedores, remover fornecedores antigos ou selecionar qual o fornecedor ativo no momento.
+                Adicione ou selecione o fornecedor ativo. Os perfis são guardados automaticamente no storage local do programa (%LOCALAPPDATA%/ConversorJumpseller).
               </p>
             </div>
             <div className="flex items-center gap-3">
@@ -268,9 +340,12 @@ export default function App() {
                 className="bg-white border border-[#CBD5E1] rounded px-3 py-1.5 text-xs w-64 focus:outline-none focus:border-[#2563EB]"
               />
               <button
-                onClick={() => {
+                onClick={async () => {
                   if (newProfileName && !profiles.includes(newProfileName)) {
-                    setProfiles([...profiles, newProfileName]);
+                    const updated = [...profiles, newProfileName];
+                    setProfiles(updated);
+                    setActiveProfile(newProfileName);
+                    await saveConfigToStorage(updated, newProfileName);
                     setNewProfileName("");
                   }
                 }}
@@ -279,18 +354,50 @@ export default function App() {
                 Adicionar Fornecedor
               </button>
             </div>
-            <div className="bg-white border border-[#CBD5E1] rounded p-3 h-64 overflow-y-auto space-y-1">
-              {profiles.map((p) => (
-                <div
-                  key={p}
-                  onClick={() => setActiveProfile(p)}
-                  className={`flex items-center justify-between p-2 rounded cursor-pointer text-xs ${
-                    activeProfile === p ? "bg-[#EFF6FF] text-[#1E3A8A] font-bold border border-[#2563EB]" : "hover:bg-[#F1F5F9] text-[#1E293B]"
-                  }`}
-                >
-                  <span>{p} {activeProfile === p ? "(Ativo)" : ""}</span>
-                </div>
-              ))}
+            <div>
+              <span className="text-xs font-semibold text-[#64748B] mb-1.5 block">Fornecedores guardados no storage:</span>
+              <div className="bg-white border border-[#CBD5E1] rounded p-3 h-64 overflow-y-auto space-y-1">
+                {profiles.map((p) => (
+                  <div
+                    key={p}
+                    onClick={async () => {
+                      setActiveProfile(p);
+                      await saveConfigToStorage(profiles, p);
+                    }}
+                    className={`flex items-center justify-between p-2 rounded cursor-pointer text-xs ${
+                      activeProfile === p ? "bg-[#EFF6FF] text-[#1E3A8A] font-bold border border-[#2563EB]" : "hover:bg-[#F1F5F9] text-[#1E293B]"
+                    }`}
+                  >
+                    <span>{p} {activeProfile === p ? "(Ativo)" : ""}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div className="flex gap-3">
+              <button
+                onClick={async () => {
+                  await saveConfigToStorage(profiles, activeProfile);
+                  alert(`Fornecedor ${activeProfile} guardado como ativo no storage.`);
+                }}
+                className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white px-4 py-2 rounded text-xs font-bold transition"
+              >
+                Definir como Ativo no Storage
+              </button>
+              <button
+                onClick={async () => {
+                  if (profiles.length > 1) {
+                    const updated = profiles.filter(p => p !== activeProfile);
+                    setProfiles(updated);
+                    setActiveProfile(updated[0]);
+                    await saveConfigToStorage(updated, updated[0]);
+                  } else {
+                    alert("Não pode eliminar o único fornecedor.");
+                  }
+                }}
+                className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white px-4 py-2 rounded text-xs font-bold transition"
+              >
+                Eliminar Fornecedor
+              </button>
             </div>
           </div>
         )}
@@ -393,6 +500,15 @@ export default function App() {
               </label>
 
               <div className="flex items-center gap-3">
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-semibold">Fornecedor:</span>
+                  <select value={activeProfile} onChange={(e) => setActiveProfile(e.target.value)} className="bg-white border border-[#CBD5E1] rounded px-3 py-1 text-xs">
+                    {profiles.map(p => <option key={p} value={p}>{p}</option>)}
+                  </select>
+                </div>
+                <button className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white px-4 py-1.5 rounded text-xs font-bold transition">
+                  Mapear Campos...
+                </button>
                 <button
                   onClick={handleConvert}
                   className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white px-6 py-1.5 rounded text-xs font-bold transition"
@@ -460,7 +576,7 @@ export default function App() {
           </div>
         )}
 
-        {/* 4. LUCRO E TAXAS (Com Tabela de Simulação baseada no CSV carregado) */}
+        {/* 4. LUCRO E TAXAS */}
         {activeTab === "lucro_taxas" && (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 h-full">
             <div className="space-y-6">
@@ -518,7 +634,6 @@ export default function App() {
               </div>
             </div>
 
-            {/* Painel Direito: Tabela baseada no CSV carregado */}
             <div className="border border-[#CBD5E1] rounded-lg p-4 flex flex-col bg-[#F8FAFC] h-full shadow-xs">
               <h3 className="text-xs font-bold text-[#1E3A8A] mb-3">
                 Verificação de Preços com o CSV Carregado ({previewData ? `${previewData.total_rows} produtos` : "Nenhum CSV carregado"})
