@@ -1930,7 +1930,19 @@ class App(Tk):
                 price_formula=formula,
                 profile_name=get_active_profile(),
             )
+            # Propagar atualização em tempo real para todos os previews do programa
             self._refresh_lucro_preview()
+            if hasattr(self, "_cat_preview_tree"):
+                self._refresh_cat_preview()
+            filepath = getattr(self, "_last_loaded_filepath", None)
+            if not filepath or not os.path.isfile(filepath):
+                if hasattr(self, "path_var") and self.path_var.get() and os.path.isfile(self.path_var.get().strip()):
+                    filepath = self.path_var.get().strip()
+                elif hasattr(self, "fornecedor_var") and self.fornecedor_var.get() and os.path.isfile(self.fornecedor_var.get().strip()):
+                    filepath = self.fornecedor_var.get().strip()
+            if filepath and os.path.isfile(filepath):
+                self._extract_categories_from_file(filepath)
+
             messagebox.showinfo(translate("Guardado", self.language), translate("Configurações de preço guardadas.", self.language), parent=self)
         except Exception as e:
             messagebox.showerror(translate("Erro", self.language), f"{translate('Erro', self.language)}: {e}", parent=self)
@@ -5367,6 +5379,8 @@ class App(Tk):
         )
         notas.pack(fill="both", expand=True)
         notas.insert("1.0", """
+        v0.6.18 (2026-12-01)
+        - UI: Propagação em tempo real das alterações de lucro, desconto, IVA e sequências para todos os previews do programa (Novo Ficheiro, Atualizar Loja, Categorias I, Lucro e Taxas).
         v0.6.17 (2026-12-01)
         - UI: Aba "Lucro e Taxas" remodelada com campos de lucro estimado, desconto, lucro obtido automático, seleção de regime de IVA e sequência de aplicação, com painel de verificação de preços ("Cost per item" e "Price") lado a lado.
         - Correção: Mapeamento da coluna "Cost per item" com o preço do fornecedor e "Price" com o preço final calculado.
