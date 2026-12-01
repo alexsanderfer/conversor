@@ -302,42 +302,29 @@ def get_price_settings(profile_name=None):
         if not settings:
             # Fallback para settings globais para compatibilidade
             settings = data.get("settings", {})
-        # Retorna lista de linhas de preço (pode ser uma única linha para compatibilidade)
         price_lines = settings.get("price_lines", [])
-        if price_lines:
-            return {
-                "price_lines": price_lines,
-                "profit_margin": float(settings.get("profit_margin", _DEFAULT_PROFIT_MARGIN)),
-                "profit_percentage": float(settings.get("profit_percentage", 40.0)),
-                "iva_percentage": float(settings.get("iva_percentage", 0.0)),
-                "shipping_cost": float(settings.get("shipping_cost", 0.0)),
-                "price_formula": settings.get("price_formula", "margin"),
-            }
-        # Fallback para linha única (compatibilidade com versões antigas)
         return {
+            "price_lines": price_lines,
             "profit_margin": float(settings.get("profit_margin", _DEFAULT_PROFIT_MARGIN)),
             "profit_percentage": float(settings.get("profit_percentage", 40.0)),
+            "discount_percentage": float(settings.get("discount_percentage", 0.0)),
             "iva_percentage": float(settings.get("iva_percentage", 0.0)),
             "shipping_cost": float(settings.get("shipping_cost", 0.0)),
-            "price_formula": settings.get("price_formula", "margin"),
+            "price_formula": settings.get("price_formula", "Lucro, IVA, Portes"),
         }
     except Exception:
         return {
             "profit_margin": _DEFAULT_PROFIT_MARGIN,
             "profit_percentage": 40.0,
+            "discount_percentage": 0.0,
             "iva_percentage": 0.0,
             "shipping_cost": 0.0,
-            "price_formula": "margin",
+            "price_formula": "Lucro, IVA, Portes",
         }
 
 
-def set_price_settings(profit_percentage=None, iva_percentage=None, shipping_cost=None, price_formula=None, profile_name=None, price_line=None, price_lines=None):
-    """Define configurações de preço por perfil.
-
-    Se price_lines for fornecido, substitui todas as linhas de preço.
-    Se price_line for fornecido, adiciona uma linha individual.
-    Se profit_percentage/iva_percentage/shipping_cost forem fornecidos, cria uma única linha.
-    """
+def set_price_settings(profit_percentage=None, discount_percentage=None, iva_percentage=None, shipping_cost=None, price_formula=None, profile_name=None, price_line=None, price_lines=None):
+    """Define configurações de preço por perfil."""
     try:
         data = _read_config()
         if profile_name is None:
@@ -346,20 +333,28 @@ def set_price_settings(profit_percentage=None, iva_percentage=None, shipping_cos
         profile = profiles.setdefault(profile_name, {})
         price_settings = profile.setdefault("price_settings", {})
 
+        if profit_percentage is not None:
+            pp = float(profit_percentage)
+            price_settings["profit_percentage"] = pp
+            price_settings["profit_margin"] = 1.0 + (pp / 100.0)
+        if discount_percentage is not None:
+            price_settings["discount_percentage"] = float(discount_percentage)
+        if iva_percentage is not None:
+            price_settings["iva_percentage"] = float(iva_percentage)
+        if shipping_cost is not None:
+            price_settings["shipping_cost"] = float(shipping_cost)
+        if price_formula is not None:
+            price_settings["price_formula"] = str(price_formula)
+
         if price_lines is not None:
-            # Substitui todas as linhas
             price_settings["price_lines"] = price_lines
         elif price_line is not None:
-            # Adiciona ou atualiza uma linha individual sem duplicar fórmulas
             existing_lines = price_settings.get("price_lines", [])
             formula = price_line.get("price_formula")
             is_active = price_line.get("active", False)
-
-            # Se esta linha está ativa, desativar as outras linhas para garantir exclusividade
             if is_active:
                 for l in existing_lines:
                     l["active"] = False
-
             updated = False
             for idx, l in enumerate(existing_lines):
                 if l.get("price_formula") == formula:
@@ -369,18 +364,6 @@ def set_price_settings(profit_percentage=None, iva_percentage=None, shipping_cos
             if not updated:
                 existing_lines.append(price_line)
             price_settings["price_lines"] = existing_lines
-        else:
-            # Modo legado: cria/atualiza uma única linha
-            if profit_percentage is not None:
-                pp = float(profit_percentage)
-                price_settings["profit_percentage"] = pp
-                price_settings["profit_margin"] = 1.0 + (pp / 100.0)
-            if iva_percentage is not None:
-                price_settings["iva_percentage"] = float(iva_percentage)
-            if shipping_cost is not None:
-                price_settings["shipping_cost"] = float(shipping_cost)
-            if price_formula is not None:
-                price_settings["price_formula"] = str(price_formula)
 
         profiles[profile_name] = profile
         data["profiles"] = profiles

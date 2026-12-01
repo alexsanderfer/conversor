@@ -1,6 +1,6 @@
 # Plano de Migração e Replicação: Python/Tkinter para Rust + Tauri v2
 
-**Objetivo:** Reescrita completa da aplicação desktop `conversor` (conversor de CSVs de fornecedores para Jumpseller e atualização por SKU) de Python 3.14/Tkinter para Rust (backend nativo ultrarrápido com `cargo`/`rustc`) e Tauri v2 (frontend moderno com TypeScript, Vite, React/Tailwind CSS e Shadcn UI).
+**Objetivo:** Reescrita completa da aplicação desktop `conversor` (conversor de CSVs de fornecedores para Jumpseller, Woocomerce, Shopify e atualização por SKU) de Python 3.14/Tkinter para Rust (backend nativo ultrarrápido com `cargo`/`rustc`) e Tauri v2 (frontend moderno com TypeScript, Vite, React/Tailwind CSS e Shadcn UI).
 
 ---
 
