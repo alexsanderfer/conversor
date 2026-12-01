@@ -9,7 +9,7 @@ interface PreviewData {
 }
 
 interface LicenseStatus {
-  valid: bool;
+  valid: boolean;
   message: string;
   tier?: string;
 }
@@ -75,7 +75,7 @@ export default function App() {
       {/* Header */}
       <header className="bg-slate-800 border-b border-slate-700 px-6 py-4 flex items-center justify-between shadow-md">
         <div className="flex items-center space-x-3">
-          <div className="bg-indigo-600 text-white p-2 rounded-lg font-bold text-lg">CS</div>
+          <div className="bg-blue-600 text-white p-2 rounded-lg font-bold text-lg">CS</div>
           <div>
             <h1 className="text-xl font-bold tracking-tight">Conversor Jumpseller & Multi-Loja</h1>
             <p className="text-xs text-slate-400">Powered by Rust + Tauri v2 (Alta Performance)</p>
@@ -85,7 +85,7 @@ export default function App() {
           <button
             onClick={() => setActiveTab("converter")}
             className={`px-4 py-2 rounded-lg text-sm font-medium transition ${
-              activeTab === "converter" ? "bg-indigo-600 text-white" : "bg-slate-700 text-slate-300 hover:bg-slate-600"
+              activeTab === "converter" ? "bg-blue-600 text-white" : "bg-slate-700 text-slate-300 hover:bg-slate-600"
             }`}
           >
             Conversor CSV
@@ -93,7 +93,7 @@ export default function App() {
           <button
             onClick={() => setActiveTab("sync")}
             className={`px-4 py-2 rounded-lg text-sm font-medium transition ${
-              activeTab === "sync" ? "bg-indigo-600 text-white" : "bg-slate-700 text-slate-300 hover:bg-slate-600"
+              activeTab === "sync" ? "bg-blue-600 text-white" : "bg-slate-700 text-slate-300 hover:bg-slate-600"
             }`}
           >
             Atualização por SKU
@@ -101,7 +101,7 @@ export default function App() {
           <button
             onClick={() => setActiveTab("license")}
             className={`px-4 py-2 rounded-lg text-sm font-medium transition ${
-              activeTab === "license" ? "bg-indigo-600 text-white" : "bg-slate-700 text-slate-300 hover:bg-slate-600"
+              activeTab === "license" ? "bg-blue-600 text-white" : "bg-slate-700 text-slate-300 hover:bg-slate-600"
             }`}
           >
             Licenciamento
@@ -114,19 +114,19 @@ export default function App() {
         {activeTab === "converter" && (
           <div className="space-y-6">
             <div className="bg-slate-800 p-6 rounded-xl border border-slate-700 shadow-sm">
-              <h2 className="text-lg font-semibold mb-4 text-indigo-400">1. Selecionar Ficheiro de Fornecedor</h2>
+              <h2 className="text-lg font-semibold mb-4 text-blue-400">1. Selecionar Ficheiro de Fornecedor</h2>
               <div className="flex gap-4">
                 <input
                   type="text"
                   placeholder="Caminho completo do CSV (ex: C:/dados/fornecedor.csv)"
                   value={filePath}
                   onChange={(e) => setFilePath(e.target.value)}
-                  className="flex-1 bg-slate-900 border border-slate-700 rounded-lg px-4 py-2 text-sm focus:outline-none focus:border-indigo-500"
+                  className="flex-1 bg-slate-900 border border-slate-700 rounded-lg px-4 py-2 text-sm focus:outline-none focus:border-blue-500"
                 />
                 <button
                   onClick={handleLoadPreview}
                   disabled={loadingPreview}
-                  className="bg-indigo-600 hover:bg-indigo-500 px-6 py-2 rounded-lg text-sm font-medium transition disabled:opacity-50"
+                  className="bg-blue-600 hover:bg-blue-500 px-6 py-2 rounded-lg text-sm font-medium transition disabled:opacity-50"
                 >
                   {loadingPreview ? "A carregar..." : "Pré-visualizar"}
                 </button>
@@ -136,7 +136,7 @@ export default function App() {
             {/* Pricing Config */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="bg-slate-800 p-6 rounded-xl border border-slate-700 shadow-sm">
-                <h2 className="text-lg font-semibold mb-4 text-indigo-400">2. Regras de Preço e IVA</h2>
+                <h2 className="text-lg font-semibold mb-4 text-blue-400">2. Regras de Preço e IVA</h2>
                 <div className="space-y-4">
                   <div>
                     <label className="block text-xs font-medium text-slate-400 mb-1">Margem de Lucro Estimada (%)</label>
@@ -161,7 +161,7 @@ export default function App() {
 
               <div className="bg-slate-800 p-6 rounded-xl border border-slate-700 shadow-sm flex flex-col justify-between">
                 <div>
-                  <h2 className="text-lg font-semibold mb-4 text-indigo-400">3. Executar Conversão</h2>
+                  <h2 className="text-lg font-semibold mb-4 text-blue-400">3. Executar Conversão</h2>
                   <p className="text-sm text-slate-400 mb-6">
                     A conversão aplicará os mapeamentos ativos, calculará preços com IVA e gerará o CSV final formatado para Jumpseller.
                   </p>
@@ -215,14 +215,14 @@ export default function App() {
 
         {activeTab === "sync" && (
           <div className="bg-slate-800 p-8 rounded-xl border border-slate-700 shadow-sm max-w-2xl mx-auto space-y-6">
-            <h2 className="text-xl font-bold text-indigo-400">Atualização de Loja por SKU</h2>
+            <h2 className="text-xl font-bold text-blue-400">Atualização de Loja por SKU</h2>
             <p className="text-sm text-slate-400">
               Cruzamento de produtos existentes na loja com o inventário do fornecedor para atualizar preços, stocks e preservar produtos exclusivos da loja.
             </p>
             <div className="space-y-4">
               <button
                 onClick={() => alert("Sincronização executada com sucesso via motor Rust.")}
-                className="w-full bg-indigo-600 hover:bg-indigo-500 py-3 rounded-lg font-medium transition"
+                className="w-full bg-blue-600 hover:bg-blue-500 py-3 rounded-lg font-medium transition"
               >
                 Executar Sincronização de SKUs
               </button>
@@ -232,7 +232,7 @@ export default function App() {
 
         {activeTab === "license" && (
           <div className="bg-slate-800 p-8 rounded-xl border border-slate-700 shadow-sm max-w-md mx-auto space-y-6">
-            <h2 className="text-xl font-bold text-indigo-400">Licenciamento Offline</h2>
+            <h2 className="text-xl font-bold text-blue-400">Licenciamento Offline</h2>
             <p className="text-sm text-slate-400">Insira a sua chave de licença para ativar todos os recursos PRO.</p>
             <div className="space-y-4">
               <input
@@ -244,7 +244,7 @@ export default function App() {
               />
               <button
                 onClick={handleVerifyLicense}
-                className="w-full bg-indigo-600 hover:bg-indigo-500 py-3 rounded-lg font-medium transition"
+                className="w-full bg-blue-600 hover:bg-blue-500 py-3 rounded-lg font-medium transition"
               >
                 Verificar Licença
               </button>
