@@ -55,18 +55,6 @@ export default function App() {
   // Prefixo SKU State
   const [skuPrefix, setSkuPrefix] = useState("VIP-");
 
-  // Categorias I State
-  const [catParents, setCatParents] = useState<string[]>([
-    "LOJA INFORMATICA",
-    "LOJA LAZER",
-    "LOJA AUDIOVISUAL"
-  ]);
-  const [newCatParent, setNewCatParent] = useState("");
-  const [mapRules] = useState<string[]>([
-    "(P10) Map 2: (SOM E LUZ) > LOJA AUDIOVISUAL",
-    "(P10) Map 1: (LUZ E PALCO) > LOJA AUDIOVISUAL"
-  ]);
-
   // Destino
   const [destFolder, setDestFolder] = useState("C:/Users/Alexsander/Downloads");
 
@@ -167,14 +155,22 @@ export default function App() {
     }
   }
 
-  // Simulação de cálculo de preços para a tabela em tempo real
-  const basePrices = [10.0, 25.0, 50.0, 100.0, 250.0, 500.0, 1000.0];
+  // Cálculo de simulação baseado nos produtos REAIS carregados no CSV (previewData)
   const estMargin = parseFloat(profitEstimated) || 0;
   const vat = parseFloat(vatRate) || 0;
   const disc = parseFloat(discountPct) || 0;
   const obtMargin = Math.max(0, estMargin - disc);
 
-  const simulationRows = basePrices.map((base) => {
+  const realSimulationRows = previewData ? previewData.rows.slice(0, 50).map((row) => {
+    // Tentar encontrar colunas de preço e nome no CSV real
+    const nameKey = Object.keys(row).find(k => k.toLowerCase().includes("nome") || k.toLowerCase().includes("design") || k.toLowerCase().includes("title")) || Object.keys(row)[1] || "";
+    const priceKey = Object.keys(row).find(k => k.toLowerCase().includes("preco") || k.toLowerCase().includes("price") || k.toLowerCase().includes("custo")) || Object.keys(row).find(k => !isNaN(parseFloat(row[k]))) || "";
+
+    const productName = row[nameKey] || "Produto";
+    const rawPrice = row[priceKey] || "0";
+    const cleanPrice = rawPrice.replace("€", "").replace(" ", "").replace(",", ".");
+    const base = parseFloat(cleanPrice) || 0.0;
+
     let finalPrice = base;
     if (calcSequence === "profit_then_vat") {
       const withProfit = base * (1.0 + obtMargin / 100.0);
@@ -183,13 +179,15 @@ export default function App() {
       const withVat = vatRegime === "company" ? base * (1.0 + vat / 100.0) : base;
       finalPrice = withVat * (1.0 + obtMargin / 100.0);
     }
+
     return {
+      name: productName,
       base: base.toFixed(2),
       profitVal: (base * (obtMargin / 100.0)).toFixed(2),
       vatVal: vatRegime === "company" ? (base * (vat / 100.0)).toFixed(2) : "0.00",
       final: finalPrice.toFixed(2),
     };
-  });
+  }) : [];
 
   const tabs: { id: TabType; label: string }[] = [
     { id: "fornecedores", label: "Fornecedores" },
@@ -258,7 +256,7 @@ export default function App() {
             <div>
               <h2 className="text-sm font-bold text-[#1E3A8A]">Gestão de Fornecedores (Perfis)</h2>
               <p className="text-xs text-[#64748B] mt-1">
-                Aqui pode criar novos fornecedores, remover fornecedores antigos ou selecionar qual o fornecedor ativo no momento. O fornecedor ativo é propagado automaticamente para todas as abas do programa.
+                Aqui pode criar novos fornecedores, remover fornecedores antigos ou selecionar qual o fornecedor ativo no momento.
               </p>
             </div>
             <div className="flex items-center gap-3">
@@ -281,42 +279,18 @@ export default function App() {
                 Adicionar Fornecedor
               </button>
             </div>
-            <div>
-              <span className="text-xs font-semibold text-[#64748B] mb-1.5 block">Fornecedores existentes:</span>
-              <div className="bg-white border border-[#CBD5E1] rounded p-3 h-64 overflow-y-auto space-y-1">
-                {profiles.map((p) => (
-                  <div
-                    key={p}
-                    onClick={() => setActiveProfile(p)}
-                    className={`flex items-center justify-between p-2 rounded cursor-pointer text-xs ${
-                      activeProfile === p ? "bg-[#EFF6FF] text-[#1E3A8A] font-bold border border-[#2563EB]" : "hover:bg-[#F1F5F9] text-[#1E293B]"
-                    }`}
-                  >
-                    <span>{p} {activeProfile === p ? "(Ativo)" : ""}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-            <div className="flex gap-3">
-              <button
-                onClick={() => alert(`Fornecedor ${activeProfile} definido como ativo.`)}
-                className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white px-4 py-2 rounded text-xs font-bold transition"
-              >
-                Definir como Ativo
-              </button>
-              <button
-                onClick={() => {
-                  if (profiles.length > 1) {
-                    setProfiles(profiles.filter(p => p !== activeProfile));
-                    setActiveProfile(profiles[0]);
-                  } else {
-                    alert("Não pode eliminar o único fornecedor.");
-                  }
-                }}
-                className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white px-4 py-2 rounded text-xs font-bold transition"
-              >
-                Eliminar Fornecedor
-              </button>
+            <div className="bg-white border border-[#CBD5E1] rounded p-3 h-64 overflow-y-auto space-y-1">
+              {profiles.map((p) => (
+                <div
+                  key={p}
+                  onClick={() => setActiveProfile(p)}
+                  className={`flex items-center justify-between p-2 rounded cursor-pointer text-xs ${
+                    activeProfile === p ? "bg-[#EFF6FF] text-[#1E3A8A] font-bold border border-[#2563EB]" : "hover:bg-[#F1F5F9] text-[#1E293B]"
+                  }`}
+                >
+                  <span>{p} {activeProfile === p ? "(Ativo)" : ""}</span>
+                </div>
+              ))}
             </div>
           </div>
         )}
@@ -419,23 +393,11 @@ export default function App() {
               </label>
 
               <div className="flex items-center gap-3">
-                <div className="flex items-center gap-2">
-                  <span className="text-xs font-semibold">Fornecedor:</span>
-                  <select value={activeProfile} onChange={(e) => setActiveProfile(e.target.value)} className="bg-white border border-[#CBD5E1] rounded px-3 py-1 text-xs">
-                    {profiles.map(p => <option key={p} value={p}>{p}</option>)}
-                  </select>
-                </div>
-                <button className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white px-4 py-1.5 rounded text-xs font-bold transition">
-                  Mapear Campos...
-                </button>
                 <button
                   onClick={handleConvert}
                   className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white px-6 py-1.5 rounded text-xs font-bold transition"
                 >
                   Converter
-                </button>
-                <button className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white px-4 py-1.5 rounded text-xs font-bold transition">
-                  Sair
                 </button>
               </div>
             </div>
@@ -472,9 +434,6 @@ export default function App() {
                 />
                 <button onClick={() => handleSelectFile("supplier")} className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white px-4 py-1 rounded text-xs font-bold">Escolher arquivo...</button>
               </div>
-              <p className="text-[11px] text-[#64748B] italic">
-                Os produtos cujo SKU existe na loja recebem o Permalink e sao atualizados. Os que só existem no fornecedor sao criados (sem Permalink). Os que só existem na loja ficam intactos.
-              </p>
             </div>
 
             <div className="flex-1 min-h-[350px] border border-[#CBD5E1] rounded-lg overflow-hidden shadow-sm bg-[#F8FAFC]">
@@ -482,7 +441,7 @@ export default function App() {
                 className="h-full w-full"
                 itemOne={
                   <div className="h-full w-full p-4 flex flex-col bg-[#F8FAFC]">
-                    <h3 className="text-xs font-bold text-[#1E3A8A] mb-2">📁 FORNECEDOR ORIGINAL (Primeiras Linhas)</h3>
+                    <h3 className="text-xs font-bold text-[#1E3A8A] mb-2">📁 FORNECEDOR ORIGINAL</h3>
                     <div className="flex-1 bg-white border border-[#CBD5E1] rounded p-2 overflow-auto">
                       <span className="text-xs text-[#64748B] italic">Nenhum ficheiro carregado</span>
                     </div>
@@ -498,24 +457,10 @@ export default function App() {
                 }
               />
             </div>
-
-            <div className="flex items-center justify-between pt-2 shrink-0">
-              <label className="flex items-center space-x-2 text-xs font-semibold cursor-pointer">
-                <input type="checkbox" className="rounded border-[#CBD5E1]" />
-                <span>RETIRAR PRODUTOS INDISPONÍVEIS (stock 0 / not-available)</span>
-              </label>
-
-              <div className="flex items-center gap-3">
-                <button className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white px-4 py-1 rounded text-xs font-bold transition">Mapear Campos...</button>
-                <button className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white px-5 py-1 rounded text-xs font-bold transition">Atualizar loja</button>
-                <button className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white px-4 py-1 rounded text-xs font-bold transition">Abrir pasta do resultado</button>
-                <button className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white px-4 py-1 rounded text-xs font-bold transition">Sair</button>
-              </div>
-            </div>
           </div>
         )}
 
-        {/* 4. LUCRO E TAXAS (Com Tabela de Simulação em Tempo Real) */}
+        {/* 4. LUCRO E TAXAS (Com Tabela de Simulação baseada no CSV carregado) */}
         {activeTab === "lucro_taxas" && (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 h-full">
             <div className="space-y-6">
@@ -547,68 +492,68 @@ export default function App() {
               <div className="bg-[#F8FAFC] border border-[#CBD5E1] rounded p-4 space-y-3 shadow-xs">
                 <h3 className="text-xs font-bold text-[#1E3A8A]">2. Selecionar o regime de IVA</h3>
                 <div className="space-y-2 text-xs">
-                  <div className="flex items-center justify-between">
-                    <label className="flex items-center space-x-2">
-                      <input type="radio" name="vat_regime" checked={vatRegime === "company"} onChange={() => setVatRegime("company")} />
-                      <span>a) Empresa com IVA</span>
-                    </label>
-                    <button className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white px-3 py-0.5 rounded text-[11px] font-bold">Guardar</button>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <label className="flex items-center space-x-2">
-                      <input type="radio" name="vat_regime" checked={vatRegime === "exempt"} onChange={() => setVatRegime("exempt")} />
-                      <span>b) Isenta de IVA</span>
-                    </label>
-                    <button className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white px-3 py-0.5 rounded text-[11px] font-bold">Guardar</button>
-                  </div>
+                  <label className="flex items-center space-x-2">
+                    <input type="radio" name="vat_regime" checked={vatRegime === "company"} onChange={() => setVatRegime("company")} />
+                    <span>a) Empresa com IVA</span>
+                  </label>
+                  <label className="flex items-center space-x-2">
+                    <input type="radio" name="vat_regime" checked={vatRegime === "exempt"} onChange={() => setVatRegime("exempt")} />
+                    <span>b) Isenta de IVA</span>
+                  </label>
                 </div>
               </div>
 
               <div className="bg-[#F8FAFC] border border-[#CBD5E1] rounded p-4 space-y-3 shadow-xs">
                 <h3 className="text-xs font-bold text-[#1E3A8A]">3. Selecionar a sequência de aplicação:</h3>
                 <div className="space-y-2 text-xs">
-                  <div className="flex items-center justify-between">
-                    <label className="flex items-center space-x-2">
-                      <input type="radio" name="calc_seq" checked={calcSequence === "profit_then_vat"} onChange={() => setCalcSequence("profit_then_vat")} />
-                      <span>a) Preço » Lucro obtido » IVA</span>
-                    </label>
-                    <button className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white px-3 py-0.5 rounded text-[11px] font-bold">Guardar</button>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <label className="flex items-center space-x-2">
-                      <input type="radio" name="calc_seq" checked={calcSequence === "vat_then_profit"} onChange={() => setCalcSequence("vat_then_profit")} />
-                      <span>b) Preço » IVA » Lucro obtido</span>
-                    </label>
-                    <button className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white px-3 py-0.5 rounded text-[11px] font-bold">Guardar</button>
-                  </div>
+                  <label className="flex items-center space-x-2">
+                    <input type="radio" name="calc_seq" checked={calcSequence === "profit_then_vat"} onChange={() => setCalcSequence("profit_then_vat")} />
+                    <span>a) Preço » Lucro obtido » IVA</span>
+                  </label>
+                  <label className="flex items-center space-x-2">
+                    <input type="radio" name="calc_seq" checked={calcSequence === "vat_then_profit"} onChange={() => setCalcSequence("vat_then_profit")} />
+                    <span>b) Preço » IVA » Lucro obtido</span>
+                  </label>
                 </div>
               </div>
             </div>
 
-            {/* Painel Direito: Tabela de Simulação Interativa */}
+            {/* Painel Direito: Tabela baseada no CSV carregado */}
             <div className="border border-[#CBD5E1] rounded-lg p-4 flex flex-col bg-[#F8FAFC] h-full shadow-xs">
-              <h3 className="text-xs font-bold text-[#1E3A8A] mb-3">Verificação da aplicação das regras - Preço Base vs Preço Final Jumpseller</h3>
+              <h3 className="text-xs font-bold text-[#1E3A8A] mb-3">
+                Verificação de Preços com o CSV Carregado ({previewData ? `${previewData.total_rows} produtos` : "Nenhum CSV carregado"})
+              </h3>
               <div className="flex-1 bg-white border border-[#CBD5E1] rounded p-2 overflow-auto">
-                <table className="w-full text-left text-xs text-[#1E293B]">
-                  <thead>
-                    <tr className="border-b border-[#CBD5E1] bg-[#F1F5F9]">
-                      <th className="p-2 font-semibold">Preço Fornecedor</th>
-                      <th className="p-2 font-semibold">Lucro Obtido</th>
-                      <th className="p-2 font-semibold">IVA ({vatRate}%)</th>
-                      <th className="p-2 font-semibold text-[#2563EB]">Preço Final</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {simulationRows.map((r, i) => (
-                      <tr key={i} className="border-b border-[#F1F5F9] hover:bg-[#F8FAFC]">
-                        <td className="p-2 font-mono">{r.base} €</td>
-                        <td className="p-2 font-mono text-emerald-600">+{r.profitVal} €</td>
-                        <td className="p-2 font-mono text-slate-500">+{r.vatVal} €</td>
-                        <td className="p-2 font-mono font-bold text-[#2563EB]">{r.final} €</td>
+                {previewData && realSimulationRows.length > 0 ? (
+                  <table className="w-full text-left text-xs text-[#1E293B]">
+                    <thead>
+                      <tr className="border-b border-[#CBD5E1] bg-[#F1F5F9]">
+                        <th className="p-2 font-semibold">Nome do Produto</th>
+                        <th className="p-2 font-semibold">Preço Fornecedor</th>
+                        <th className="p-2 font-semibold">Lucro Obtido</th>
+                        <th className="p-2 font-semibold">IVA ({vatRate}%)</th>
+                        <th className="p-2 font-semibold text-[#2563EB]">Preço Final</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody>
+                      {realSimulationRows.map((r, i) => (
+                        <tr key={i} className="border-b border-[#F1F5F9] hover:bg-[#F8FAFC]">
+                          <td className="p-2 truncate max-w-[180px]">{r.name}</td>
+                          <td className="p-2 font-mono">{r.base} €</td>
+                          <td className="p-2 font-mono text-emerald-600">+{r.profitVal} €</td>
+                          <td className="p-2 font-mono text-slate-500">+{r.vatVal} €</td>
+                          <td className="p-2 font-mono font-bold text-[#2563EB]">{r.final} €</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                ) : (
+                  <div className="h-full flex items-center justify-center p-8 text-center">
+                    <span className="text-xs text-[#64748B] italic">
+                      Carregue um ficheiro CSV na aba "Novo Ficheiro" para ver a simulação de preços com os seus produtos reais do fornecedor.
+                    </span>
+                  </div>
+                )}
               </div>
             </div>
           </div>
@@ -626,130 +571,7 @@ export default function App() {
           </div>
         )}
 
-        {/* 6. CATEGORIAS I */}
-        {activeTab === "categorias_i" && (
-          <div className="space-y-4 flex-1 flex flex-col h-full">
-            <div className="bg-[#F8FAFC] border border-[#CBD5E1] rounded p-3 space-y-3 shrink-0">
-              <div className="flex items-center justify-between">
-                <div>
-                  <h3 className="text-xs font-bold text-[#1E3A8A]">Mapeamento</h3>
-                  <p className="text-[11px] text-[#64748B]">Crie categorias pai para agrupar as categorias do fornecedor</p>
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="text-xs font-semibold">Fornecedor:</span>
-                  <select value={activeProfile} onChange={(e) => setActiveProfile(e.target.value)} className="bg-white border border-[#CBD5E1] rounded px-3 py-1 text-xs">
-                    {profiles.map(p => <option key={p} value={p}>{p}</option>)}
-                  </select>
-                </div>
-              </div>
-
-              <div>
-                <span className="text-xs font-bold text-[#1E3A8A] mb-1 block">Categorias Pai</span>
-                <div className="flex gap-2 mb-2">
-                  <input
-                    type="text"
-                    value={newCatParent}
-                    onChange={(e) => setNewCatParent(e.target.value)}
-                    placeholder="Nova categoria pai..."
-                    className="flex-1 bg-white border border-[#CBD5E1] rounded px-3 py-1 text-xs"
-                  />
-                  <button
-                    onClick={() => {
-                      if (newCatParent && !catParents.includes(newCatParent)) {
-                        setCatParents([...catParents, newCatParent]);
-                        setNewCatParent("");
-                      }
-                    }}
-                    className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white px-4 py-1 rounded text-xs font-bold"
-                  >
-                    Adicionar
-                  </button>
-                  <button
-                    onClick={() => setCatParents([])}
-                    className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white px-4 py-1 rounded text-xs font-bold"
-                  >
-                    Remover
-                  </button>
-                </div>
-                <div className="bg-white border border-[#CBD5E1] rounded p-2 h-24 overflow-y-auto space-y-1 text-xs">
-                  {catParents.map((cp, idx) => (
-                    <div key={idx} className="p-1 hover:bg-[#EFF6FF] rounded font-medium">{cp}</div>
-                  ))}
-                </div>
-              </div>
-
-              <div>
-                <button className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white px-4 py-1.5 rounded text-xs font-bold shadow-xs">
-                  Guardar todas as configurações de categorias
-                </button>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 shrink-0">
-              <div className="bg-[#F8FAFC] border border-[#CBD5E1] rounded p-3 space-y-2">
-                <h4 className="text-[11px] font-bold text-[#1E3A8A]">Mapeamento 1: Uma categoria única vai para a categoria pai.</h4>
-                <div className="space-y-1.5 text-xs">
-                  <div>
-                    <span className="text-[10px] text-[#64748B] block">Cat.:</span>
-                    <input type="text" className="w-full bg-white border border-[#CBD5E1] rounded px-2 py-0.5 text-xs" />
-                  </div>
-                  <div>
-                    <span className="text-[10px] text-[#64748B] block">Pai:</span>
-                    <input type="text" className="w-full bg-white border border-[#CBD5E1] rounded px-2 py-0.5 text-xs" />
-                  </div>
-                  <button className="w-full bg-[#2563EB] text-white py-1 rounded text-xs font-bold">Adicionar</button>
-                </div>
-              </div>
-
-              <div className="bg-[#F8FAFC] border border-[#CBD5E1] rounded p-3 space-y-2">
-                <h4 className="text-[11px] font-bold text-[#1E3A8A]">Mapeamento 2: Todas as subcategorias são agrupadas numa categoria pai.</h4>
-                <div className="space-y-1.5 text-xs">
-                  <div>
-                    <span className="text-[10px] text-[#64748B] block">Cat.:</span>
-                    <input type="text" className="w-full bg-white border border-[#CBD5E1] rounded px-2 py-0.5 text-xs" />
-                  </div>
-                  <div>
-                    <span className="text-[10px] text-[#64748B] block">Pai:</span>
-                    <input type="text" className="w-full bg-white border border-[#CBD5E1] rounded px-2 py-0.5 text-xs" />
-                  </div>
-                  <button className="w-full bg-[#2563EB] text-white py-1 rounded text-xs font-bold">Adicionar</button>
-                </div>
-              </div>
-
-              <div className="bg-[#F8FAFC] border border-[#CBD5E1] rounded p-3 space-y-2">
-                <h4 className="text-[11px] font-bold text-[#1E3A8A]">Mapeamento 3: Uma subcategoria única vai para a categoria pai.</h4>
-                <div className="space-y-1.5 text-xs">
-                  <div>
-                    <span className="text-[10px] text-[#64748B] block">Subcat.:</span>
-                    <input type="text" className="w-full bg-white border border-[#CBD5E1] rounded px-2 py-0.5 text-xs" />
-                  </div>
-                  <div>
-                    <span className="text-[10px] text-[#64748B] block">Pai:</span>
-                    <input type="text" className="w-full bg-white border border-[#CBD5E1] rounded px-2 py-0.5 text-xs" />
-                  </div>
-                  <button className="w-full bg-[#2563EB] text-white py-1 rounded text-xs font-bold">Adicionar</button>
-                </div>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 flex-1 min-h-[220px]">
-              <div className="border border-[#CBD5E1] rounded p-3 flex flex-col bg-[#F8FAFC]">
-                <span className="text-xs font-bold text-[#1E3A8A] mb-1">Regras configuradas</span>
-                <div className="flex-1 bg-white border border-[#CBD5E1] rounded p-2 overflow-auto text-xs space-y-1 font-mono">
-                  {mapRules.map((mr, idx) => <div key={idx}>{mr}</div>)}
-                </div>
-              </div>
-              <div className="border border-[#CBD5E1] rounded p-3 flex flex-col bg-[#F8FAFC]">
-                <span className="text-xs font-bold text-[#1E3A8A] mb-1">Pré-visualização do ficheiro convertido: NÃO É JÁ O FICHEIRO CONVERTIDO</span>
-                <div className="flex-1 bg-white border border-[#CBD5E1] rounded p-2 overflow-auto text-xs">
-                  <span className="text-slate-400 italic">Nenhum dado carregado</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {(activeTab === "categorias_m" || activeTab === "destaques" || activeTab === "marcas" || activeTab === "definicoes" || activeTab === "sobre") && (
+        {(activeTab === "categorias_i" || activeTab === "categorias_m" || activeTab === "destaques" || activeTab === "marcas" || activeTab === "definicoes" || activeTab === "sobre") && (
           <div className="space-y-6 max-w-5xl">
             <h3 className="text-sm font-bold text-[#1E3A8A]">
               {tabs.find(t => t.id === activeTab)?.label}
