@@ -59,7 +59,7 @@ export default function App() {
   const [storeExportPath, setStoreExportPath] = useState("");
   const [supplierStorePath, setSupplierStorePath] = useState("");
 
-  // Lucro e Taxas State (Dinâmicos e persistidos no storage)
+  // Lucro e Taxas State
   const [profitEstimated, setProfitEstimated] = useState("40.0");
   const [vatRate, setVatRate] = useState("23.0");
   const [discountPct, setDiscountPct] = useState("15.0");
@@ -124,7 +124,7 @@ export default function App() {
         };
 
         await invoke("save_app_config", { cfg: updatedCfg });
-        alert("Configurações de Lucro e Taxas guardadas com sucesso no storage!");
+        alert("Configurações guardadas com sucesso!");
       }
     } catch (e) {
       alert("Erro ao salvar no storage: " + e);
@@ -479,6 +479,15 @@ export default function App() {
               </label>
 
               <div className="flex items-center gap-3">
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-semibold">Fornecedor:</span>
+                  <select value={activeProfile} onChange={(e) => setActiveProfile(e.target.value)} className="bg-white border border-[#CBD5E1] rounded px-3 py-1 text-xs">
+                    {profiles.map(p => <option key={p} value={p}>{p}</option>)}
+                  </select>
+                </div>
+                <button className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white px-4 py-1.5 rounded text-xs font-bold transition">
+                  Mapear Campos...
+                </button>
                 <button
                   onClick={handleConvert}
                   className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white px-6 py-1.5 rounded text-xs font-bold transition"
@@ -546,12 +555,12 @@ export default function App() {
           </div>
         )}
 
-        {/* 4. LUCRO E TAXAS (Dinâmico e com botão Guardar persistindo no storage) */}
+        {/* 4. LUCRO E TAXAS (Com botão "Guardar") */}
         {activeTab === "lucro_taxas" && (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 h-full">
             <div className="space-y-6">
               <div className="bg-[#F8FAFC] border border-[#CBD5E1] rounded p-4 space-y-3 shadow-xs">
-                <h3 className="text-xs font-bold text-[#1E3A8A]">1. Configuração de preços e IVA (por perfil: {activeProfile}).</h3>
+                <h3 className="text-xs font-bold text-[#1E3A8A]">1. Configuração de preços e IVA (por perfil).</h3>
                 <div className="grid grid-cols-2 gap-3 items-center">
                   <div className="flex items-center gap-2">
                     <span className="text-xs">Lucro estimado %:</span>
@@ -572,7 +581,7 @@ export default function App() {
                 </div>
                 <div>
                   <button onClick={saveConfigToStorage} className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white px-4 py-1 rounded text-xs font-bold transition">
-                    Guardar no Storage
+                    Guardar
                   </button>
                 </div>
               </div>
@@ -653,7 +662,7 @@ export default function App() {
             <div className="flex items-center gap-3">
               <span className="text-xs font-semibold">Prefixo SKU:</span>
               <input type="text" value={skuPrefix} onChange={(e) => setSkuPrefix(e.target.value)} className="bg-white border border-[#CBD5E1] rounded px-3 py-1 text-xs w-32 font-mono" />
-              <button onClick={saveConfigToStorage} className="bg-[#2563EB] text-white px-4 py-1 rounded text-xs font-bold">Salvar no Storage</button>
+              <button onClick={saveConfigToStorage} className="bg-[#2563EB] text-white px-4 py-1 rounded text-xs font-bold">Salvar</button>
             </div>
           </div>
         )}
