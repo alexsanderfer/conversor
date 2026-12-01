@@ -2,241 +2,11 @@ import { useState, useRef, useEffect } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { open } from "@tauri-apps/plugin-dialog";
 import { ReactCompareSlider } from "react-compare-slider";
+import { PreviewData, AppConfig, TabType, MassiveRule, HighlightRule, BrandRule } from "./types";
+import { TRANSLATIONS, MAPPING_FIELDS } from "./i18n";
+import { MappingModal, ChangelogModal } from "./components/Modals";
+import { SettingsTab } from "./components/SettingsTab";
 import "./App.css";
-
-interface PreviewData {
-  headers: string[];
-  rows: Record<string, string>[];
-  total_rows: number;
-}
-
-interface AppSettings {
-  profit_margin: number;
-  profit_percentage: number;
-  iva_percentage: number;
-  shipping_cost: number;
-  price_formula: string;
-  language: string;
-}
-
-interface AppConfig {
-  active_profile: string;
-  profiles: Record<string, Record<string, string>>;
-  settings: AppSettings;
-}
-
-type TabType =
-  | "fornecedores"
-  | "novo_ficheiro"
-  | "atualizar_loja"
-  | "lucro_taxas"
-  | "prefixo_sku"
-  | "categorias_i"
-  | "categorias_m"
-  | "destaques"
-  | "marcas"
-  | "definicoes";
-
-interface MassiveRule {
-  description: string;
-  source_categories: string[];
-  parent_category: string;
-  priority: number;
-  mapping_mode: number;
-}
-
-interface HighlightRule {
-  keyword: string;
-  parent_category: string;
-  priority: number;
-}
-
-interface BrandRule {
-  brand: string;
-  category: string;
-  subcategory: string;
-  parent_category: string;
-  priority: number;
-}
-
-const TRANSLATIONS: Record<string, Record<string, string>> = {
-  "pt-PT": {
-    suppliers: "Fornecedores",
-    newFile: "Novo Ficheiro",
-    updateStore: "Atualizar Loja",
-    profitTaxes: "Lucro e Taxas",
-    skuPrefix: "Prefixo SKU",
-    categoriesI: "Categorias I",
-    categoriesM: "Categorias M",
-    highlights: "Destaques",
-    brands: "Marcas",
-    settings: "Definições",
-    chooseFile: "Escolher ficheiro...",
-    clear: "Limpar",
-    convert: "Converter",
-    mapFields: "Mapear Campos...",
-    save: "Guardar",
-    cancel: "Cancelar",
-    restoreDefault: "Restaurar padrão",
-    destFolder: "Pasta de destino:",
-    chooseFolder: "Escolher pasta...",
-    autoDetect: "⚡ Mapear Automaticamente",
-    savedSuccess: "Configurações guardadas com sucesso!",
-    csvInput: "Ficheiro CSV de entrada:",
-    excludeUnavailable: "RETIRAR PRODUTOS INDISPONÍVEIS (stock 0 / not-available)",
-    storeExport: "Export da loja (Jumpseller):",
-    supplierFile: "Novo ficheiro do fornecedor:",
-    changelogTitle: "Registo de Alterações",
-    latest: "Mais recente",
-    showOlder: "Mostrar atualizações anteriores",
-    // Definições
-    settingsTitle: "Definições da Aplicação",
-    settingsSubtitle: "Gerencie a sua conta, localização de ficheiros, idioma e informações da versão.",
-    account: "Conta",
-    accountDesc: "Inicie sessão para ativar os seus benefícios Pro, ou atualize para obter velocidades prioritárias e capacidades de conversão offline.",
-    signInLicense: "Iniciar sessão com Licença",
-    upgradePro: "Atualizar para Pro",
-    downloadLocation: "Local de Transferência / Pasta de Destino",
-    downloadLocationDesc: "Pasta onde os CSVs convertidos e ficheiros auxiliares são guardados no seu computador.",
-    change: "Alterar",
-    open: "Abrir",
-    generalPrefs: "Preferências Gerais",
-    interfaceLanguage: "Idioma da Interface:",
-    autoUpdate: "Verificar atualizações automaticamente ao iniciar a aplicação",
-    startMaximized: "Iniciar janela maximizada",
-    about: "Sobre",
-    viewChangelog: "Ver Registo de Alterações →",
-    developer: "Desenvolvedor",
-    authorizedReseller: "Revendedor Autorizado",
-    contact: "Contacto",
-    supportEmail: "E-mail de Suporte:",
-    salesEmail: "E-mail de Vendas:",
-    renewLicense: "Renovar Licença",
-  },
-  "pt-BR": {
-    suppliers: "Fornecedores",
-    newFile: "Novo Arquivo",
-    updateStore: "Atualizar Loja",
-    profitTaxes: "Lucro e Taxas",
-    skuPrefix: "Prefixo SKU",
-    categoriesI: "Categorias I",
-    categoriesM: "Categorias M",
-    highlights: "Destaques",
-    brands: "Marcas",
-    settings: "Configurações",
-    chooseFile: "Escolher arquivo...",
-    clear: "Limpar",
-    convert: "Converter",
-    mapFields: "Mapear Campos...",
-    save: "Salvar",
-    cancel: "Cancelar",
-    restoreDefault: "Restaurar padrão",
-    destFolder: "Pasta de destino:",
-    chooseFolder: "Escolher pasta...",
-    autoDetect: "⚡ Mapear Automaticamente",
-    savedSuccess: "Configurações salvas com sucesso!",
-    csvInput: "Arquivo CSV de entrada:",
-    excludeUnavailable: "REMOVER PRODUTOS INDISPONÍVEIS (estoque 0 / not-available)",
-    storeExport: "Export da loja (Jumpseller):",
-    supplierFile: "Novo arquivo do fornecedor:",
-    changelogTitle: "Changelog",
-    latest: "Mais recente",
-    showOlder: "Mostrar atualizações anteriores",
-    // Definições
-    settingsTitle: "Configurações do Aplicativo",
-    settingsSubtitle: "Gerencie sua conta, local de arquivos, idioma e informações da versão.",
-    account: "Conta",
-    accountDesc: "Entre para ativar seus benefícios Pro, ou atualize para velocidades prioritárias e recursos offline.",
-    signInLicense: "Entrar com Licença",
-    upgradePro: "Atualizar para Pro",
-    downloadLocation: "Local de Download / Pasta de Destino",
-    downloadLocationDesc: "Pasta onde os CSVs convertidos e arquivos auxiliares são salvos no seu computador.",
-    change: "Alterar",
-    open: "Abrir",
-    generalPrefs: "Preferências Gerais",
-    interfaceLanguage: "Idioma da Interface:",
-    autoUpdate: "Verificar atualizações automaticamente ao iniciar o aplicativo",
-    startMaximized: "Iniciar janela maximizada",
-    about: "Sobre",
-    viewChangelog: "Ver Changelog →",
-    developer: "Desenvolvedor",
-    authorizedReseller: "Revendedor Autorizado",
-    contact: "Contato",
-    supportEmail: "E-mail de Suporte:",
-    salesEmail: "E-mail de Vendas:",
-    renewLicense: "Renovar Licença",
-  },
-  "en": {
-    suppliers: "Suppliers",
-    newFile: "New File",
-    updateStore: "Update Store",
-    profitTaxes: "Profit & Taxes",
-    skuPrefix: "SKU Prefix",
-    categoriesI: "Categories I",
-    categoriesM: "Categories M",
-    highlights: "Highlights",
-    brands: "Brands",
-    settings: "Settings",
-    chooseFile: "Choose file...",
-    clear: "Clear",
-    convert: "Convert",
-    mapFields: "Map Fields...",
-    save: "Save",
-    cancel: "Cancel",
-    restoreDefault: "Restore Default",
-    destFolder: "Destination folder:",
-    chooseFolder: "Choose folder:",
-    autoDetect: "⚡ Auto Map Fields",
-    savedSuccess: "Settings successfully saved!",
-    csvInput: "Input CSV file:",
-    excludeUnavailable: "REMOVE UNAVAILABLE PRODUCTS (stock 0 / not-available)",
-    storeExport: "Store Export (Jumpseller):",
-    supplierFile: "New supplier file:",
-    changelogTitle: "Changelog",
-    latest: "Latest",
-    showOlder: "Show older updates",
-    // Definições
-    settingsTitle: "Application Settings",
-    settingsSubtitle: "Manage your account, file location, language, and version information.",
-    account: "Account",
-    accountDesc: "Sign in to activate your Pro benefits, or upgrade for priority speeds and offline converter capabilities.",
-    signInLicense: "Sign in with License",
-    upgradePro: "Upgrade to Pro",
-    downloadLocation: "Download Location / Destination Folder",
-    downloadLocationDesc: "Folder where converted CSVs and helper files are saved on your computer.",
-    change: "Change",
-    open: "Open",
-    generalPrefs: "General Preferences",
-    interfaceLanguage: "Interface Language:",
-    autoUpdate: "Automatically check for updates when starting the application",
-    startMaximized: "Start window maximized",
-    about: "About",
-    viewChangelog: "View Changelog →",
-    developer: "Developer",
-    authorizedReseller: "Authorized Reseller",
-    contact: "Contact",
-    supportEmail: "Support Email:",
-    salesEmail: "Sales Email:",
-    renewLicense: "Renew License",
-  }
-};
-
-const MAPPING_FIELDS = [
-  { key: "design", label: "Nome do produto (design)", synonyms: ["nome", "design", "titulo", "title", "artigo", "produto"] },
-  { key: "dimensoes", label: "Dimensões (dimensoes)", synonyms: ["dimensoes", "dimensoes", "tamanho", "size"] },
-  { key: "codigo", label: "Código de barras (codigo)", synonyms: ["codigo", "codbarras", "barcode", "ean", "gtin"] },
-  { key: "ref", label: "SKU / Referência (ref)", synonyms: ["referencia", "ref", "sku", "codigo_artigo", "id"] },
-  { key: "peso", label: "Peso (peso)", synonyms: ["peso", "weight", "kg"] },
-  { key: "familia_principal", label: "Categoria principal (familia_principal)", synonyms: ["categoria", "category", "familia", "family", "dept"] },
-  { key: "sub_familia", label: "Subcategoria (sub_familia)", synonyms: ["subcategoria", "sub_familia", "sub"] },
-  { key: "sub_sub_familia", label: "Sub-subcategoria (sub_sub_familia)", synonyms: ["sub_sub_familia", "sub_subcategoria"] },
-  { key: "desc1", label: "Descrição 1 (desc1)", synonyms: ["descricao", "desc", "detalhe", "description"] },
-  { key: "desc2", label: "Descrição 2 (desc2)", synonyms: ["desc2", "descricao2"] },
-  { key: "desc3", label: "Descrição 3 (desc3)", synonyms: ["desc3", "descricao3"] },
-  { key: "desc4", label: "Descrição 4 (desc4)", synonyms: ["desc4", "descricao4"] },
-  { key: "desc5", label: "Descrição 5 (desc5)", synonyms: ["desc5", "descricao5"] },
-  { key: "desc6", label: "Descrição 6 (desc6)", synonyms: ["desc6", "descricao6"] },
-];
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<TabType>("novo_ficheiro");
@@ -394,6 +164,21 @@ export default function App() {
     }
     fetchLatestVersion();
   }, []);
+
+  async function handleCheckForUpdatesManual() {
+    try {
+      const res = await fetch("https://api.github.com/repos/alexsanderfer/conversor/releases/latest");
+      if (res.ok) {
+        const data = await res.json();
+        const latestTag = data.tag_name || data.name || "";
+        alert(`Versão atual: ${appVersion}\nVersão mais recente no GitHub: ${latestTag}\n\nO aplicativo já está na versão mais recente ou verificado com sucesso!`);
+      } else {
+        alert("Não foi possível verificar atualizações no momento.");
+      }
+    } catch (e) {
+      alert("Erro ao verificar atualizações: " + e);
+    }
+  }
 
   // Destino
   const [destFolder, setDestFolder] = useState("C:/Users/Alexsander/Downloads");
@@ -905,151 +690,45 @@ export default function App() {
         className="hidden"
       />
 
-      {/* Modal Mapear Campos */}
-      {isMappingModalOpen && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-lg shadow-xl w-full max-w-2xl flex flex-col max-h-[90vh]">
-            <div className="bg-[#1E3A8A] text-white px-6 py-3 flex items-center justify-between rounded-t-lg">
-              <h3 className="text-sm font-bold">Mapear Campos — {activeProfile}</h3>
-              <button onClick={() => setIsMappingModalOpen(false)} className="text-white hover:text-gray-200 font-bold text-base">×</button>
-            </div>
-            <div className="p-6 overflow-y-auto space-y-4 flex-1 text-xs">
-              <p className="text-[#64748B]">
-                Associe as colunas do seu CSV aos campos esperados.<br />
-                Os campos foram preenchidos automaticamente com base no ficheiro selecionado.<br />
-                Deixe em branco para usar o nome esperado tal como está. Digite '-' para ignorar um campo.
-              </p>
-              <div className="flex justify-end">
-                <button
-                  onClick={() => {
-                    if (previewData && previewData.headers) {
-                      autoDetectMapping(previewData.headers);
-                      alert("Mapeamento automático aplicado com sucesso!");
-                    } else {
-                      alert("Carregue um ficheiro CSV primeiro para o mapeamento automático.");
-                    }
-                  }}
-                  className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white px-3 py-1 rounded text-xs font-bold transition"
-                >
-                  {t("autoDetect")}
-                </button>
-              </div>
-              <div className="border border-[#CBD5E1] rounded divide-y divide-[#CBD5E1] bg-[#F8FAFC]">
-                {MAPPING_FIELDS.map(f => (
-                  <div key={f.key} className="flex items-center justify-between p-2.5">
-                    <span className="font-semibold w-72">{f.label}</span>
-                    <span className="text-[#64748B] font-mono">&lt;-</span>
-                    <input
-                      type="text"
-                      value={currentMapping[f.key] || ""}
-                      onChange={(e) => updateCurrentMapping(f.key, e.target.value)}
-                      className="bg-white border border-[#CBD5E1] rounded px-3 py-1 text-xs w-64 font-mono"
-                    />
-                  </div>
-                ))}
-              </div>
-            </div>
-            <div className="bg-[#F1F5F9] border-t border-[#CBD5E1] px-6 py-3 flex items-center justify-end gap-3 rounded-b-lg">
-              <button
-                onClick={() => {
-                  setFieldMappings({
-                    ...fieldMappings,
-                    [activeProfile]: {
-                      design: "nome",
-                      codigo: "codbarras",
-                      ref: "referencia",
-                      familia_principal: "categoria",
-                      sub_familia: "subcategoria",
-                      desc1: "descricao"
-                    }
-                  });
-                }}
-                className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white px-4 py-1.5 rounded text-xs font-bold transition"
-              >
-                {t("restoreDefault")}
-              </button>
-              <button
-                onClick={() => setIsMappingModalOpen(false)}
-                className="bg-[#64748B] hover:bg-[#475569] text-white px-4 py-1.5 rounded text-xs font-bold transition"
-              >
-                {t("cancel")}
-              </button>
-              <button
-                onClick={() => {
-                  saveConfigToStorage();
-                  setIsMappingModalOpen(false);
-                }}
-                className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white px-6 py-1.5 rounded text-xs font-bold transition"
-              >
-                {t("save")}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <MappingModal
+        isOpen={isMappingModalOpen}
+        onClose={() => setIsMappingModalOpen(false)}
+        activeProfile={activeProfile}
+        currentMapping={currentMapping}
+        onUpdateMapping={updateCurrentMapping}
+        onAutoDetect={() => {
+          if (previewData && previewData.headers) {
+            autoDetectMapping(previewData.headers);
+            alert("Mapeamento automático aplicado com sucesso!");
+          } else {
+            alert("Carregue um ficheiro CSV primeiro para o mapeamento automático.");
+          }
+        }}
+        onRestoreDefault={() => {
+          setFieldMappings({
+            ...fieldMappings,
+            [activeProfile]: {
+              design: "nome",
+              codigo: "codbarras",
+              ref: "referencia",
+              familia_principal: "categoria",
+              sub_familia: "subcategoria",
+              desc1: "descricao"
+            }
+          });
+        }}
+        onSave={() => {
+          saveConfigToStorage();
+          setIsMappingModalOpen(false);
+        }}
+        t={t}
+      />
 
-      {/* Modal Changelog */}
-      {isChangelogModalOpen && (
-        <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
-          <div className="bg-[#121419] text-[#E2E8F0] border border-[#2A2E39] rounded-xl shadow-2xl w-full max-w-xl flex flex-col max-h-[85vh] overflow-hidden">
-            <div className="px-6 py-4 flex items-center justify-between border-b border-[#2A2E39]">
-              <h3 className="text-base font-bold text-white">{t("changelogTitle")}</h3>
-              <button
-                onClick={() => setIsChangelogModalOpen(false)}
-                className="text-gray-400 hover:text-white font-bold text-lg w-8 h-8 flex items-center justify-center rounded-lg hover:bg-[#1E222B] transition"
-              >
-                ✕
-              </button>
-            </div>
-            <div className="p-6 overflow-y-auto space-y-6 flex-1 text-xs">
-              <div className="space-y-2 border-b border-[#2A2E39] pb-5">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <span className="text-red-500 font-bold text-sm">v0.6.18</span>
-                    <span className="bg-[#166534] text-[#22C55E] text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider">{t("latest")}</span>
-                  </div>
-                  <span className="text-gray-400 text-[11px]">2026-12-01</span>
-                </div>
-                <ul className="list-disc pl-5 space-y-1.5 text-gray-300">
-                  <li>Migração completa e de alta performance da aplicação para Rust nativo e Tauri v2 com interface React 19.</li>
-                  <li>Suporte a múltiplos perfis de fornecedores com armazenamento em storage local persistente.</li>
-                  <li>Mapeamento de categorias e prefixo SKU dinâmicos por fornecedor.</li>
-                </ul>
-              </div>
-
-              <div className="space-y-2 border-b border-[#2A2E39] pb-5">
-                <div className="flex items-center justify-between">
-                  <span className="text-red-500 font-bold text-sm">v0.6.15</span>
-                  <span className="text-gray-400 text-[11px]">2026-11-20</span>
-                </div>
-                <ul className="list-disc pl-5 space-y-1.5 text-gray-300">
-                  <li>Adicionado suporte a Mapeamento Massivo de Categorias (Categorias M) com múltiplos modos.</li>
-                  <li>Implementada aba de Destaques e regras avançadas de Marcas.</li>
-                </ul>
-              </div>
-
-              <div className="space-y-2 pb-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-red-500 font-bold text-sm">v0.6.10</span>
-                  <span className="text-gray-400 text-[11px]">2026-11-10</span>
-                </div>
-                <ul className="list-disc pl-5 space-y-1.5 text-gray-300">
-                  <li>Cálculo dinâmico de margem de lucro e IVA em tempo real na aba Lucro e Taxas.</li>
-                  <li>Correções de encoding UTF-8 BOM e suporte completo ao formato de importação do Jumpseller.</li>
-                </ul>
-              </div>
-            </div>
-            <div className="p-4 bg-[#181B22] border-t border-[#2A2E39] flex justify-center">
-              <button
-                onClick={() => alert("Não há atualizações anteriores no momento.")}
-                className="w-full bg-[#1E222B] hover:bg-[#2A2E39] text-gray-200 py-2.5 rounded-lg text-xs font-semibold transition border border-[#2A2E39]"
-              >
-                {t("showOlder")}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <ChangelogModal
+        isOpen={isChangelogModalOpen}
+        onClose={() => setIsChangelogModalOpen(false)}
+        t={t}
+      />
 
       {/* Top Header / Profile Bar */}
       <header className="bg-white border-b border-[#CBD5E1] px-6 py-2.5 flex items-center justify-between shadow-xs shrink-0">
@@ -2294,167 +1973,24 @@ export default function App() {
 
         {/* 10. DEFINIÇÕES */}
         {activeTab === "definicoes" && (
-          <div className="space-y-6 max-w-5xl pb-10">
-            <div>
-              <h2 className="text-sm font-bold text-[#1E3A8A]">{t("settingsTitle")}</h2>
-              <p className="text-xs text-[#64748B] mt-1">
-                {t("settingsSubtitle")}
-              </p>
-            </div>
-
-            {/* Account Card */}
-            <div className="bg-[#F8FAFC] border border-[#CBD5E1] rounded-lg p-5 space-y-4 shadow-xs">
-              <div>
-                <h3 className="text-xs font-bold uppercase tracking-wider text-[#1E3A8A]">{t("account")}</h3>
-                <p className="text-[11px] text-[#64748B] mt-0.5">
-                  {t("accountDesc")}
-                </p>
-              </div>
-              <div className="flex items-center gap-3 pt-1">
-                <button
-                  onClick={() => alert(isLicensed ? "Conta ativa e licenciada!" : "Por favor insira a sua chave de licença.")}
-                  className={`px-4 py-1.5 rounded text-xs font-bold transition flex items-center gap-1.5 ${
-                    isLicensed ? "bg-[#16A34A] hover:bg-[#15803D] text-white" : "bg-[#DC2626] hover:bg-[#B91C1C] text-white"
-                  }`}
-                >
-                  <span>{isLicensed ? "✓" : "→]"}</span> {isLicensed ? "Connected / Licensed" : t("signInLicense")}
-                </button>
-                <button
-                  onClick={() => alert("Redirecionando para o portal de licenciamento / Stripe...")}
-                  className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white px-4 py-1.5 rounded text-xs font-bold transition flex items-center gap-1.5"
-                >
-                  <span>⚡</span> {t("upgradePro")}
-                </button>
-                <button
-                  onClick={() => alert("Abrindo diálogo de renovação de licença...")}
-                  className="bg-[#64748B] hover:bg-[#475569] text-white px-4 py-1.5 rounded text-xs font-bold transition"
-                >
-                  {t("renewLicense")}
-                </button>
-              </div>
-            </div>
-
-            {/* Download Location Card */}
-            <div className="bg-[#F8FAFC] border border-[#CBD5E1] rounded-lg p-5 space-y-3 shadow-xs">
-              <div>
-                <h3 className="text-xs font-bold uppercase tracking-wider text-[#1E3A8A]">{t("downloadLocation")}</h3>
-                <p className="text-[11px] text-[#64748B] mt-0.5">
-                  {t("downloadLocationDesc")}
-                </p>
-              </div>
-              <div className="flex items-center gap-2 pt-1">
-                <input
-                  type="text"
-                  value={destFolder}
-                  onChange={(e) => setDestFolder(e.target.value)}
-                  className="flex-1 bg-white border border-[#CBD5E1] rounded px-3 py-1.5 text-xs font-mono text-[#1E293B] focus:outline-none"
-                />
-                <button
-                  onClick={handleSelectDestFolder}
-                  className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white px-4 py-1.5 rounded text-xs font-bold transition"
-                >
-                  {t("change")}
-                </button>
-                <button
-                  onClick={handleOpenDestFolder}
-                  className="bg-[#64748B] hover:bg-[#475569] text-white px-4 py-1.5 rounded text-xs font-bold transition"
-                >
-                  {t("open")}
-                </button>
-              </div>
-            </div>
-
-            {/* General Settings */}
-            <div className="bg-[#F8FAFC] border border-[#CBD5E1] rounded-lg p-5 space-y-5 shadow-xs">
-              <h3 className="text-xs font-bold text-[#1E3A8A] uppercase tracking-wider">{t("generalPrefs")}</h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
-                <div>
-                  <label className="block text-xs font-semibold text-[#1E293B] mb-2">{t("interfaceLanguage")}</label>
-                  <select
-                    value={appLanguage}
-                    onChange={(e) => {
-                      const newLang = e.target.value;
-                      setAppLanguage(newLang);
-                    }}
-                    className="w-full bg-white border border-[#CBD5E1] rounded px-3 py-1.5 text-xs font-semibold text-[#1E293B]"
-                  >
-                    <option value="pt-PT">Português (Portugal) — pt-PT</option>
-                    <option value="pt-BR">Português (Brasil) — pt-BR</option>
-                    <option value="en">English — en</option>
-                  </select>
-                </div>
-              </div>
-
-              <div className="space-y-3 pt-2 border-t border-[#CBD5E1]">
-                <label className="flex items-center space-x-3 text-xs font-semibold cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={autoCheckUpdates}
-                    onChange={(e) => setAutoCheckUpdates(e.target.checked)}
-                    className="rounded border-[#CBD5E1] w-4 h-4 text-[#2563EB]"
-                  />
-                  <span>{t("autoUpdate")}</span>
-                </label>
-                <label className="flex items-center space-x-3 text-xs font-semibold cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={startMaximized}
-                    onChange={(e) => setStartMaximized(e.target.checked)}
-                    className="rounded border-[#CBD5E1] w-4 h-4 text-[#2563EB]"
-                  />
-                  <span>{t("startMaximized")}</span>
-                </label>
-              </div>
-            </div>
-
-            {/* About Card (Com Desenvolvedor, Revendedor Autorizado e Contactos) */}
-            <div className="bg-[#F8FAFC] border border-[#CBD5E1] rounded-lg p-5 space-y-4 shadow-xs">
-              <div>
-                <h3 className="text-xs font-bold uppercase tracking-wider text-[#1E3A8A]">{t("about")}</h3>
-                <p className="text-sm font-bold text-[#1E293B] mt-1">Conversor Jumpseller {appVersion}</p>
-                <p className="text-[11px] text-[#64748B]">Powered by UploadHaven & Jumpseller Engine</p>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2 border-t border-[#CBD5E1] text-xs">
-                <div>
-                  <h4 className="font-bold text-[#1E3A8A]">{t("developer")}</h4>
-                  <p className="font-semibold text-[#1E293B] mt-0.5">Alexsander Fernandes</p>
-                  <p className="text-[#2563EB] hover:underline cursor-pointer">afgouveia90@gmail.com</p>
-                  <p className="text-[#64748B]">WhatsApp: +351 923 337 992</p>
-                </div>
-                <div>
-                  <h4 className="font-bold text-[#1E3A8A]">{t("authorizedReseller")}</h4>
-                  <p className="font-semibold text-[#1E293B] mt-0.5">Miguel Meireles</p>
-                  <p className="text-[#2563EB] hover:underline cursor-pointer">inforgreen.recondicionados@gmail.com</p>
-                  <p className="text-[#64748B]">WhatsApp: +351 914 321 860</p>
-                </div>
-                <div>
-                  <h4 className="font-bold text-[#1E3A8A]">{t("contact")}</h4>
-                  <p className="text-[#1E293B] mt-0.5"><strong>{t("supportEmail")}</strong> afgouveia90@gmail.com</p>
-                  <p className="text-[#1E293B]"><strong>{t("salesEmail")}</strong> inforgreen.recondicionados@gmail.com</p>
-                </div>
-              </div>
-
-              <div className="pt-3 border-t border-[#CBD5E1] flex items-center justify-between">
-                <button
-                  onClick={() => setIsChangelogModalOpen(true)}
-                  className="text-[#2563EB] hover:text-[#1D4ED8] text-xs font-bold flex items-center gap-1 transition"
-                >
-                  {t("viewChangelog")}
-                </button>
-                <span className="text-[10px] text-[#64748B]">Build 2026-12-01</span>
-              </div>
-            </div>
-
-            <div className="flex justify-end pt-2">
-              <button
-                onClick={saveConfigToStorage}
-                className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white px-6 py-2 rounded text-xs font-bold transition shadow-xs"
-              >
-                {t("save")}
-              </button>
-            </div>
-          </div>
+          <SettingsTab
+            appLanguage={appLanguage}
+            setAppLanguage={setAppLanguage}
+            autoCheckUpdates={autoCheckUpdates}
+            setAutoCheckUpdates={setAutoCheckUpdates}
+            startMaximized={startMaximized}
+            setStartMaximized={setStartMaximized}
+            isLicensed={isLicensed}
+            appVersion={appVersion}
+            destFolder={destFolder}
+            setDestFolder={setDestFolder}
+            handleSelectDestFolder={handleSelectDestFolder}
+            handleOpenDestFolder={handleOpenDestFolder}
+            saveConfigToStorage={saveConfigToStorage}
+            setIsChangelogModalOpen={setIsChangelogModalOpen}
+            handleCheckForUpdatesManual={handleCheckForUpdatesManual}
+            t={t}
+          />
         )}
       </main>
 
