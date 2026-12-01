@@ -172,104 +172,33 @@ def _calc_price(raw_preco: str) -> str:
     try:
         from core.field_mapping import get_active_profile, get_price_settings
         settings = get_price_settings(get_active_profile())
-        price_lines = settings.get("price_lines", [])
 
-        # Se não há price_lines, usar valores únicos (compatibilidade com versões antigas)
-        if not price_lines:
-            profit_pct = float(settings.get("profit_percentage", 40.0))
-            iva_pct = float(settings.get("iva_percentage", 0.0))
-            shipping = float(settings.get("shipping_cost", 0.0))
-            order = settings.get("price_formula", "Lucro, IVA, Portes")
+        profit_pct = float(settings.get("profit_percentage", 40.0))
+        discount_pct = float(settings.get("discount_percentage", 0.0))
+        obtained_pct = max(0.0, profit_pct - discount_pct)
+        iva_pct = float(settings.get("iva_percentage", 0.0))
+        order = settings.get("price_formula", "Lucro, IVA, Portes")
 
-            price = preco
-            if order == "Lucro, IVA, Portes":
-                if profit_pct and profit_pct > 0:
-                    price = price * (1.0 + profit_pct / 100.0)
-                if iva_pct and iva_pct > 0:
-                    price = price * (1.0 + iva_pct / 100.0)
-                if shipping and shipping > 0:
-                    price += shipping
-            elif order == "IVA, Portes, Lucro":
-                if iva_pct and iva_pct > 0:
-                    price = price * (1.0 + iva_pct / 100.0)
-                if shipping and shipping > 0:
-                    price += shipping
-                if profit_pct and profit_pct > 0:
-                    price = price * (1.0 + profit_pct / 100.0)
-            else:
-                if profit_pct and profit_pct > 0:
-                    price = price * (1.0 + profit_pct / 100.0)
-                if iva_pct and iva_pct > 0:
-                    price = price * (1.0 + iva_pct / 100.0)
-                if shipping and shipping > 0:
-                    price += shipping
-            return str(round(price, 2))
-
-        # Aplicar a linha de preço ativa (apenas uma)
         price = preco
-        applied = False
-        for line in price_lines:
-            if not line.get("active", False):
-                continue
-            profit_pct = float(line.get("profit_percentage", 0.0))
-            iva_pct = float(line.get("iva_percentage", 0.0))
-            shipping = float(line.get("shipping_cost", 0.0))
-            order = line.get("price_formula", "Lucro, IVA, Portes")
-
-            if order == "Lucro, IVA, Portes":
-                if profit_pct and profit_pct > 0:
-                    price = price * (1.0 + profit_pct / 100.0)
-                if iva_pct and iva_pct > 0:
-                    price = price * (1.0 + iva_pct / 100.0)
-                if shipping and shipping > 0:
-                    price += shipping
-            elif order == "IVA, Portes, Lucro":
-                if iva_pct and iva_pct > 0:
-                    price = price * (1.0 + iva_pct / 100.0)
-                if shipping and shipping > 0:
-                    price += shipping
-                if profit_pct and profit_pct > 0:
-                    price = price * (1.0 + profit_pct / 100.0)
-            else:
-                if profit_pct and profit_pct > 0:
-                    price = price * (1.0 + profit_pct / 100.0)
-                if iva_pct and iva_pct > 0:
-                    price = price * (1.0 + iva_pct / 100.0)
-                if shipping and shipping > 0:
-                    price += shipping
-            applied = True
-            break
-
-        if not applied and price_lines:
-            line = price_lines[0]
-            profit_pct = float(line.get("profit_percentage", 0.0))
-            iva_pct = float(line.get("iva_percentage", 0.0))
-            shipping = float(line.get("shipping_cost", 0.0))
-            order = line.get("price_formula", "Lucro, IVA, Portes")
-            if order == "Lucro, IVA, Portes":
-                if profit_pct and profit_pct > 0:
-                    price = price * (1.0 + profit_pct / 100.0)
-                if iva_pct and iva_pct > 0:
-                    price = price * (1.0 + iva_pct / 100.0)
-                if shipping and shipping > 0:
-                    price += shipping
-            elif order == "IVA, Portes, Lucro":
-                if iva_pct and iva_pct > 0:
-                    price = price * (1.0 + iva_pct / 100.0)
-                if shipping and shipping > 0:
-                    price += shipping
-                if profit_pct and profit_pct > 0:
-                    price = price * (1.0 + profit_pct / 100.0)
-            else:
-                if profit_pct and profit_pct > 0:
-                    price = price * (1.0 + profit_pct / 100.0)
-                if iva_pct and iva_pct > 0:
-                    price = price * (1.0 + iva_pct / 100.0)
-                if shipping and shipping > 0:
-                    price += shipping
+        if order == "Lucro, IVA, Portes":
+            if obtained_pct and obtained_pct > 0:
+                price = price * (1.0 + obtained_pct / 100.0)
+            if iva_pct and iva_pct > 0:
+                price = price * (1.0 + iva_pct / 100.0)
+        elif order == "IVA, Portes, Lucro":
+            if iva_pct and iva_pct > 0:
+                price = price * (1.0 + iva_pct / 100.0)
+            if obtained_pct and obtained_pct > 0:
+                price = price * (1.0 + obtained_pct / 100.0)
+        else:
+            if obtained_pct and obtained_pct > 0:
+                price = price * (1.0 + obtained_pct / 100.0)
+            if iva_pct and iva_pct > 0:
+                price = price * (1.0 + iva_pct / 100.0)
 
         return str(round(price, 2))
     except Exception:
+        return ""
         try:
             settings = get_price_settings(get_active_profile())
             profit_margin = float(settings.get("profit_margin", 1.40))
@@ -1821,319 +1750,277 @@ class App(Tk):
         self.mapping_btn2.pack(side="right", padx=(0, 8))
 
     def _build_tab_lucro(self):
-        """Constrói a aba 'Lucro e Taxas' com configuração de preços e IVA."""
-        frm = ttk.Frame(self.tab_lucro, padding=16)
-        frm.pack(fill="both", expand=True)
+        """Constrói a aba 'Lucro e Taxas' com configuração de preços, IVA, desconto e pré-visualização lado a lado."""
+        main_container = ttk.Frame(self.tab_lucro, padding=12)
+        main_container.pack(fill="both", expand=True)
+        main_container.columnconfigure(0, weight=1)
+        main_container.columnconfigure(1, weight=1)
+        main_container.rowconfigure(0, weight=1)
 
-        self._price_line1_profit_var = tk.StringVar(value="")
-        self._price_line1_iva_var = tk.StringVar(value="")
-        self._price_line1_shipping_var = tk.StringVar(value="0")
-        self._price_line2_profit_var = tk.StringVar(value="")
-        self._price_line2_iva_var = tk.StringVar(value="")
-        self._price_line2_shipping_var = tk.StringVar(value="0")
+        # Esquerda: Configurações
+        left_frame = ttk.Frame(main_container)
+        left_frame.grid(row=0, column=0, sticky="nsew", padx=(0, 8))
 
-        # 1. Configuração de preços e IVA (por perfil).
+        # 1. Configuração de preços e IVA (por perfil)
         ttk.Label(
-            frm,
+            left_frame,
             text=translate("1. Configuração de preços e IVA (por perfil).", self.language),
-            font=("Segoe UI", 12, "bold"),
-        ).pack(anchor="w", pady=(0, 10))
+            font=("Segoe UI", 11, "bold"),
+        ).pack(anchor="w", pady=(0, 6))
 
-        sec1_frame = ttk.Frame(frm)
-        sec1_frame.pack(fill="x", pady=(0, 16))
+        sec1_frame = ttk.Frame(left_frame)
+        sec1_frame.pack(fill="x", pady=(0, 4))
 
-        ttk.Label(sec1_frame, text=translate("Lucro %:", self.language)).pack(side="left", padx=(0, 4))
+        ttk.Label(sec1_frame, text=translate("Lucro estimado %:", self.language)).pack(side="left", padx=(0, 4))
         self._price_profit_var = tk.StringVar(value="")
-        ttk.Entry(sec1_frame, textvariable=self._price_profit_var, width=10).pack(side="left", padx=(0, 16))
+        ttk.Entry(sec1_frame, textvariable=self._price_profit_var, width=8).pack(side="left", padx=(0, 12))
 
         ttk.Label(sec1_frame, text=translate("IVA %:", self.language)).pack(side="left", padx=(0, 4))
         self._price_iva_var = tk.StringVar(value="")
-        ttk.Entry(sec1_frame, textvariable=self._price_iva_var, width=10).pack(side="left", padx=(0, 16))
+        ttk.Entry(sec1_frame, textvariable=self._price_iva_var, width=8).pack(side="left", padx=(0, 12))
 
         ttk.Button(
             sec1_frame,
             text=translate("Guardar", self.language),
             command=self._save_price_rates,
-            width=14,
+            width=12,
         ).pack(side="left")
+
+        sec1_b_frame = ttk.Frame(left_frame)
+        sec1_b_frame.pack(fill="x", pady=(0, 4))
+        ttk.Label(sec1_b_frame, text=translate("Desconto %:", self.language)).pack(side="left", padx=(0, 4))
+        self._price_discount_var = tk.StringVar(value="")
+        ttk.Entry(sec1_b_frame, textvariable=self._price_discount_var, width=8).pack(side="left", padx=(0, 12))
+
+        sec1_c_frame = ttk.Frame(left_frame)
+        sec1_c_frame.pack(fill="x", pady=(0, 12))
+        ttk.Label(sec1_c_frame, text=translate("Lucro obtido %:", self.language)).pack(side="left", padx=(0, 4))
+        self._price_obtained_var = tk.StringVar(value="")
+        obtained_entry = ttk.Entry(sec1_c_frame, textvariable=self._price_obtained_var, width=8, state="readonly")
+        obtained_entry.pack(side="left", padx=(0, 12))
+
+        # Trace para calcular lucro obtido automaticamente
+        self._price_profit_var.trace_add("write", self._update_obtained_profit)
+        self._price_discount_var.trace_add("write", self._update_obtained_profit)
 
         # 2. Selecionar o regime de IVA
         ttk.Label(
-            frm,
+            left_frame,
             text=translate("2. Selecionar o regime de IVA", self.language),
-            font=("Segoe UI", 12, "bold"),
-        ).pack(anchor="w", pady=(10, 10))
+            font=("Segoe UI", 11, "bold"),
+        ).pack(anchor="w", pady=(8, 6))
 
-        # Linha 1: 1. Empresa com IVA: Lucro » IVA
-        reg1_frame = ttk.Frame(frm)
-        reg1_frame.pack(fill="x", pady=(0, 8))
-        ttk.Label(
-            reg1_frame,
-            text=translate("1. Empresa com IVA: Lucro » IVA", self.language),
-            font=("Segoe UI", 9, "bold"),
-            width=32,
-        ).pack(side="left", padx=(0, 8))
-        ttk.Button(
-            reg1_frame,
-            text=translate("Guardar", self.language),
-            command=self._save_regime1,
-            width=14,
-        ).pack(side="left", padx=(0, 12))
-        self._price_line1_active_var = tk.BooleanVar(value=True)
-        ttk.Checkbutton(
-            reg1_frame,
-            text=translate("Ativo", self.language),
-            variable=self._price_line1_active_var,
-            command=self._toggle_regime1,
-        ).pack(side="left")
+        reg1_frame = ttk.Frame(left_frame)
+        reg1_frame.pack(fill="x", pady=(0, 4))
+        ttk.Label(reg1_frame, text=translate("a) Empresa com IVA:", self.language), width=22).pack(side="left", padx=(0, 4))
+        self._regime1_active_var = tk.BooleanVar(value=False)
+        ttk.Checkbutton(reg1_frame, text=translate("Ativo", self.language), variable=self._regime1_active_var, command=self._toggle_regime1).pack(side="left", padx=(0, 8))
+        ttk.Button(reg1_frame, text=translate("Guardar", self.language), command=self._save_regime1_ui, width=10).pack(side="left")
 
-        # Linha 2: 2. Isenta de IVA: IVA » Lucro
-        reg2_frame = ttk.Frame(frm)
-        reg2_frame.pack(fill="x", pady=(0, 16))
+        reg2_frame = ttk.Frame(left_frame)
+        reg2_frame.pack(fill="x", pady=(0, 12))
+        ttk.Label(reg2_frame, text=translate("b) Isenta de IVA:", self.language), width=22).pack(side="left", padx=(0, 4))
+        self._regime2_active_var = tk.BooleanVar(value=True)
+        ttk.Checkbutton(reg2_frame, text=translate("Ativo", self.language), variable=self._regime2_active_var, command=self._toggle_regime2).pack(side="left", padx=(0, 8))
+        ttk.Button(reg2_frame, text=translate("Guardar", self.language), command=self._save_regime2_ui, width=10).pack(side="left")
+
+        # 3. Selecionar a sequência de aplicação
         ttk.Label(
-            reg2_frame,
-            text=translate("2. Isenta de IVA: IVA » Lucro", self.language),
-            font=("Segoe UI", 9, "bold"),
-            width=32,
-        ).pack(side="left", padx=(0, 8))
-        ttk.Button(
-            reg2_frame,
-            text=translate("Guardar", self.language),
-            command=self._save_regime2,
-            width=14,
-        ).pack(side="left", padx=(0, 12))
-        self._price_line2_active_var = tk.BooleanVar(value=False)
-        ttk.Checkbutton(
-            reg2_frame,
-            text=translate("Ativo", self.language),
-            variable=self._price_line2_active_var,
-            command=self._toggle_regime2,
-        ).pack(side="left")
+            left_frame,
+            text=translate("3. Selecionar a sequência de aplicação:", self.language),
+            font=("Segoe UI", 11, "bold"),
+        ).pack(anchor="w", pady=(8, 6))
+
+        seq1_frame = ttk.Frame(left_frame)
+        seq1_frame.pack(fill="x", pady=(0, 4))
+        ttk.Label(seq1_frame, text=translate("a) Preço » Lucro obtido » IVA", self.language), width=28).pack(side="left", padx=(0, 4))
+        self._seq1_active_var = tk.BooleanVar(value=True)
+        ttk.Checkbutton(seq1_frame, text=translate("Ativo", self.language), variable=self._seq1_active_var, command=self._toggle_seq1).pack(side="left", padx=(0, 8))
+        ttk.Button(seq1_frame, text=translate("Guardar", self.language), command=self._save_seq1_ui, width=10).pack(side="left")
+
+        seq2_frame = ttk.Frame(left_frame)
+        seq2_frame.pack(fill="x", pady=(0, 12))
+        ttk.Label(seq2_frame, text=translate("b) Preço » IVA » Lucro obtido", self.language), width=28).pack(side="left", padx=(0, 4))
+        self._seq2_active_var = tk.BooleanVar(value=False)
+        ttk.Checkbutton(seq2_frame, text=translate("Ativo", self.language), variable=self._seq2_active_var, command=self._toggle_seq2).pack(side="left", padx=(0, 8))
+        ttk.Button(seq2_frame, text=translate("Guardar", self.language), command=self._save_seq2_ui, width=10).pack(side="left")
 
         # Textos informativos
         info_text = (
             "As configurações são guardadas por perfil e aplicadas apenas quando definidas.\n"
-            "Valores vazios ou zero não são aplicados.\n\n"
+            "Valores vazios ou zero não são aplicados.\n"
             "Apenas um regime de Iva pode estar ativo.\n"
             "A linha 1 aplica primeiro o lucro e depois o Iva ao preço do fornecedor.\n"
             "A linha 2 aplica primeiro o Iva e depois o lucro ao preço do fornecedor."
         )
         ttk.Label(
-            frm,
+            left_frame,
             text=translate(info_text, self.language),
-            font=("Segoe UI", 9),
+            font=("Segoe UI", 8),
             foreground=GRAY_600,
             justify="left",
-        ).pack(anchor="w", pady=(8, 0))
+        ).pack(anchor="w", pady=(4, 0))
 
-        # Carregar valores atuais no tab
+        # Direita: Preview de preços
+        right_frame = ttk.Labelframe(
+            main_container,
+            text=translate("Verificação da aplicação das regras - Preço + Lucro Obtido + Iva ou Preço + Iva + Lucro Obtido", self.language),
+            padding=6,
+        )
+        right_frame.grid(row=0, column=1, sticky="nsew", padx=(8, 0))
+        right_frame.columnconfigure(0, weight=1)
+        right_frame.rowconfigure(0, weight=1)
+
+        self._lucro_preview_tree = ttk.Treeview(right_frame, show="headings", height=18)
+        l_scroll_y = ttk.Scrollbar(right_frame, orient="vertical", command=self._lucro_preview_tree.yview)
+        l_scroll_x = ttk.Scrollbar(right_frame, orient="horizontal", command=self._lucro_preview_tree.xview)
+        self._lucro_preview_tree.configure(yscrollcommand=l_scroll_y.set, xscrollcommand=l_scroll_x.set)
+
+        self._lucro_preview_tree.grid(row=0, column=0, sticky="nsew")
+        l_scroll_y.grid(row=0, column=1, sticky="ns")
+        l_scroll_x.grid(row=1, column=0, sticky="ew")
+
         self._refresh_lucro_tab()
+        self._refresh_lucro_preview()
+
+    def _update_obtained_profit(self, *args):
+        try:
+            p_str = self._price_profit_var.get().strip().replace(",", ".")
+            d_str = self._price_discount_var.get().strip().replace(",", ".")
+            p = float(p_str) if p_str else 0.0
+            d = float(d_str) if d_str else 0.0
+            obtained = max(0.0, p - d)
+            self._price_obtained_var.set(f"{obtained:.2f}" if obtained > 0 else "0.00")
+        except Exception:
+            self._price_obtained_var.set("0.00")
+
+    def _toggle_regime1(self):
+        if self._regime1_active_var.get():
+            self._regime2_active_var.set(False)
+
+    def _toggle_regime2(self):
+        if self._regime2_active_var.get():
+            self._regime1_active_var.set(False)
+
+    def _toggle_seq1(self):
+        if self._seq1_active_var.get():
+            self._seq2_active_var.set(False)
+
+    def _toggle_seq2(self):
+        if self._seq2_active_var.get():
+            self._seq1_active_var.set(False)
 
     def _save_price_rates(self):
-        """Guarda as taxas de preço e IVA da linha 1."""
         try:
             profit_str = self._price_profit_var.get().strip().replace(",", ".")
+            discount_str = self._price_discount_var.get().strip().replace(",", ".")
             iva_str = self._price_iva_var.get().strip().replace(",", ".")
 
-            profit_pct = None
-            iva_pct = None
+            profit_pct = float(profit_str) if profit_str else 0.0
+            discount_pct = float(discount_str) if discount_str else 0.0
+            iva_pct = float(iva_str) if iva_str else 0.0
 
-            if profit_str:
-                try:
-                    p = float(profit_str)
-                    if p > 0:
-                        profit_pct = p
-                except ValueError:
-                    pass
-            if iva_str:
-                try:
-                    p = float(iva_str)
-                    if p >= 0:
-                        iva_pct = p
-                except ValueError:
-                    pass
+            formula = "Lucro, IVA, Portes" if self._seq1_active_var.get() else "IVA, Portes, Lucro"
 
             from core.field_mapping import get_active_profile, set_price_settings
             set_price_settings(
                 profit_percentage=profit_pct,
+                discount_percentage=discount_pct,
                 iva_percentage=iva_pct,
-                shipping_cost=0.0,
-                price_formula="Lucro, IVA, Portes",
+                price_formula=formula,
                 profile_name=get_active_profile(),
-                price_line={
-                    "profit_percentage": profit_pct,
-                    "iva_percentage": iva_pct,
-                    "shipping_cost": 0.0,
-                    "price_formula": "Lucro, IVA, Portes",
-                    "active": True,
-                },
             )
+            self._refresh_lucro_preview()
             messagebox.showinfo(translate("Guardado", self.language), translate("Configurações de preço guardadas.", self.language), parent=self)
         except Exception as e:
             messagebox.showerror(translate("Erro", self.language), f"{translate('Erro', self.language)}: {e}", parent=self)
 
-    def _save_regime1(self):
-        """Guarda as configurações do regime 1 (Empresa com IVA: Lucro » IVA)."""
-        try:
-            profit_str = self._price_line1_profit_var.get().strip().replace(",", ".")
-            iva_str = self._price_line1_iva_var.get().strip().replace(",", ".")
-            shipping_str = self._price_line1_shipping_var.get().strip().replace(",", ".")
+    def _save_regime1_ui(self):
+        self._regime1_active_var.set(True)
+        self._regime2_active_var.set(False)
+        self._save_price_rates()
 
-            profit_pct = None
-            iva_pct = None
-            shipping = None
+    def _save_regime2_ui(self):
+        self._regime2_active_var.set(True)
+        self._regime1_active_var.set(False)
+        self._save_price_rates()
 
-            if profit_str:
-                try:
-                    p = float(profit_str)
-                    if p > 0:
-                        profit_pct = p
-                except ValueError:
-                    pass
-            if iva_str:
-                try:
-                    p = float(iva_str)
-                    if p >= 0:
-                        iva_pct = p
-                except ValueError:
-                    pass
-            if shipping_str:
-                try:
-                    p = float(shipping_str)
-                    if p >= 0:
-                        shipping = p
-                except ValueError:
-                    pass
+    def _save_seq1_ui(self):
+        self._seq1_active_var.set(True)
+        self._seq2_active_var.set(False)
+        self._save_price_rates()
 
-            from core.field_mapping import get_active_profile, set_price_settings
-            set_price_settings(
-                profit_percentage=profit_pct,
-                iva_percentage=iva_pct,
-                shipping_cost=shipping,
-                price_formula="IVA, Portes, Lucro",
-                profile_name=get_active_profile(),
-                price_line={
-                    "profit_percentage": profit_pct,
-                    "iva_percentage": iva_pct,
-                    "shipping_cost": shipping,
-                    "price_formula": "IVA, Portes, Lucro",
-                    "active": True,
-                },
-            )
-            messagebox.showinfo(translate("Guardado", self.language), translate("Configurações do regime 1 guardadas.", self.language), parent=self)
-        except Exception as e:
-            messagebox.showerror(translate("Erro", self.language), f"{translate('Erro', self.language)}: {e}", parent=self)
-
-    def _save_regime2(self):
-        """Guarda as configurações do regime 2 (Isenta de IVA: IVA » Lucro)."""
-        try:
-            profit_str = self._price_line2_profit_var.get().strip().replace(",", ".")
-            iva_str = self._price_line2_iva_var.get().strip().replace(",", ".")
-            shipping_str = self._price_line2_shipping_var.get().strip().replace(",", ".")
-
-            profit_pct = None
-            iva_pct = None
-            shipping = None
-
-            if profit_str:
-                try:
-                    p = float(profit_str)
-                    if p > 0:
-                        profit_pct = p
-                except ValueError:
-                    pass
-            if iva_str:
-                try:
-                    p = float(iva_str)
-                    if p >= 0:
-                        iva_pct = p
-                except ValueError:
-                    pass
-            if shipping_str:
-                try:
-                    p = float(shipping_str)
-                    if p >= 0:
-                        shipping = p
-                except ValueError:
-                    pass
-
-            from core.field_mapping import get_active_profile, set_price_settings
-            set_price_settings(
-                profit_percentage=profit_pct,
-                iva_percentage=iva_pct,
-                shipping_cost=shipping,
-                price_formula="IVA, Portes, Lucro",
-                profile_name=get_active_profile(),
-                price_line={
-                    "profit_percentage": profit_pct,
-                    "iva_percentage": iva_pct,
-                    "shipping_cost": shipping,
-                    "price_formula": "IVA, Portes, Lucro",
-                    "active": True,
-                },
-            )
-            messagebox.showinfo(translate("Guardado", self.language), translate("Configurações do regime 2 guardadas.", self.language), parent=self)
-        except Exception as e:
-            messagebox.showerror(translate("Erro", self.language), f"{translate('Erro', self.language)}: {e}", parent=self)
-
-    def _toggle_regime1(self):
-        """Ativa o regime 1 e desativa o regime 2."""
-        if self._price_line1_active_var.get():
-            self._price_line2_active_var.set(False)
-            try:
-                self._save_regime2()
-            except Exception:
-                pass
-        self._save_regime1()
-
-    def _toggle_regime2(self):
-        """Ativa o regime 2 e desativa o regime 1."""
-        if self._price_line2_active_var.get():
-            self._price_line1_active_var.set(False)
-            try:
-                self._save_regime1()
-            except Exception:
-                pass
-        self._save_regime2()
+    def _save_seq2_ui(self):
+        self._seq2_active_var.set(True)
+        self._seq1_active_var.set(False)
+        self._save_price_rates()
 
     def _refresh_lucro_tab(self):
-        """Carrega os valores atuais nas entradas da aba Lucro e Taxas."""
         try:
             from core.field_mapping import get_active_profile, get_price_settings
             settings = get_price_settings(get_active_profile())
-            price_lines = settings.get("price_lines", [])
-            line1_data = {}
-            line2_data = {}
-            for line in price_lines:
-                if line.get("price_formula") == "Lucro, IVA, Portes":
-                    line1_data = line
-                elif line.get("price_formula") == "IVA, Portes, Lucro":
-                    line2_data = line
-
             if hasattr(self, "_price_profit_var"):
-                self._price_profit_var.set(str(line1_data.get("profit_percentage", "")))
+                self._price_profit_var.set(str(settings.get("profit_percentage", "")))
+            if hasattr(self, "_price_discount_var"):
+                self._price_discount_var.set(str(settings.get("discount_percentage", "")))
             if hasattr(self, "_price_iva_var"):
-                self._price_iva_var.set(str(line1_data.get("iva_percentage", "")))
-            if hasattr(self, "_price_shipping_var"):
-                self._price_shipping_var.set(str(line1_data.get("shipping_cost", "")))
-            if hasattr(self, "_price_line1_profit_var"):
-                self._price_line1_profit_var.set(str(line1_data.get("profit_percentage", "")))
-            if hasattr(self, "_price_line1_iva_var"):
-                self._price_line1_iva_var.set(str(line1_data.get("iva_percentage", "")))
-            if hasattr(self, "_price_line1_shipping_var"):
-                self._price_line1_shipping_var.set(str(line1_data.get("shipping_cost", "")))
-            if hasattr(self, "_price_line2_profit_var"):
-                self._price_line2_profit_var.set(str(line2_data.get("profit_percentage", "")))
-            if hasattr(self, "_price_line2_iva_var"):
-                self._price_line2_iva_var.set(str(line2_data.get("iva_percentage", "")))
-            if hasattr(self, "_price_line2_shipping_var"):
-                self._price_line2_shipping_var.set(str(line2_data.get("shipping_cost", "")))
-            if hasattr(self, "_price_line1_active_var"):
-                self._price_line1_active_var.set(bool(line1_data.get("active", False)))
-            if hasattr(self, "_price_line2_active_var"):
-                self._price_line2_active_var.set(bool(line2_data.get("active", False)))
+                self._price_iva_var.set(str(settings.get("iva_percentage", "")))
+            formula = settings.get("price_formula", "Lucro, IVA, Portes")
+            if hasattr(self, "_seq1_active_var"):
+                self._seq1_active_var.set(formula == "Lucro, IVA, Portes")
+            if hasattr(self, "_seq2_active_var"):
+                self._seq2_active_var.set(formula == "IVA, Portes, Lucro")
+            self._update_obtained_profit()
         except Exception:
             pass
+
+    def _refresh_lucro_preview(self):
+        """Atualiza o preview de preços na aba Lucro e Taxas."""
+        if not hasattr(self, "_lucro_preview_tree"):
+            return
+        for item in self._lucro_preview_tree.get_children():
+            self._lucro_preview_tree.delete(item)
+
+        filepath = getattr(self, "_last_loaded_filepath", None)
+        if not filepath or not os.path.isfile(filepath):
+            if hasattr(self, "path_var") and self.path_var.get() and os.path.isfile(self.path_var.get().strip()):
+                filepath = self.path_var.get().strip()
+            elif hasattr(self, "fornecedor_var") and self.fornecedor_var.get() and os.path.isfile(self.fornecedor_var.get().strip()):
+                filepath = self.fornecedor_var.get().strip()
+
+        rows = []
+        if filepath and os.path.isfile(filepath):
+            try:
+                _, rows = _read_csv_any_delimiter(filepath)
+            except Exception:
+                pass
+
+        if not rows:
+            ex_dir = Path(__file__).parent.parent / "csv_examples"
+            if ex_dir.exists():
+                csvs = list(ex_dir.glob("*.csv"))
+                if csvs:
+                    try:
+                        _, rows = _read_csv_any_delimiter(str(csvs[0]))
+                    except Exception:
+                        pass
+
+        if rows:
+            mapping = load_field_mapping()
+            cols = ["Name", "Cost per item", "Price"]
+            self._lucro_preview_tree["columns"] = cols
+            self._lucro_preview_tree["show"] = "headings"
+            for col in cols:
+                self._lucro_preview_tree.heading(col, text=translate(col, self.language))
+                self._lucro_preview_tree.column(col, width=150, anchor="w")
+
+            for row in rows[:30]:
+                try:
+                    conv = convert_row(row, mapping)
+                    vals = [str(conv.get(c, "")) for c in cols]
+                    self._lucro_preview_tree.insert("", "end", values=vals)
+                except Exception:
+                    pass
 
     def _build_tab_fornecedores(self):
         """Constrói a aba 'Fornecedores' para gerir e listar perfis."""
@@ -5480,6 +5367,9 @@ class App(Tk):
         )
         notas.pack(fill="both", expand=True)
         notas.insert("1.0", """
+        v0.6.17 (2026-12-01)
+        - UI: Aba "Lucro e Taxas" remodelada com campos de lucro estimado, desconto, lucro obtido automático, seleção de regime de IVA e sequência de aplicação, com painel de verificação de preços ("Cost per item" e "Price") lado a lado.
+        - Correção: Mapeamento da coluna "Cost per item" com o preço do fornecedor e "Price" com o preço final calculado.
         v0.6.16 (2026-11-30)
         - UI: Preview de categorias passa a carregar automaticamente o ficheiro carregado/atualizado pelo utilizador.
         v0.6.15 (2026-11-30)
