@@ -79,7 +79,7 @@ fn load_csv_preview(file_path: String) -> Result<PreviewData, String> {
 }
 
 #[tauri::command]
-fn convert_csv_preview(file_path: String) -> Result<PreviewData, String> {
+fn convert_csv_preview(file_path: String, discount: f64, vat_regime: String, sequence: String) -> Result<PreviewData, String> {
     let content = std::fs::read_to_string(&file_path).map_err(|e| e.to_string())?;
     let content = content.strip_prefix('\u{feff}').unwrap_or(&content);
     let first_line = content.lines().next().unwrap_or("");
@@ -92,6 +92,7 @@ fn convert_csv_preview(file_path: String) -> Result<PreviewData, String> {
     let cfg = config::load_config();
     let margin = cfg.settings.profit_percentage;
     let vat = cfg.settings.iva_percentage;
+
     let sku_prefix = cfg.profiles.get(&cfg.active_profile)
         .and_then(|p| p.get("sku_prefix"))
         .cloned()
@@ -125,7 +126,7 @@ fn convert_csv_preview(file_path: String) -> Result<PreviewData, String> {
                     }
                 }
 
-                let converted = engine::convert_row_full(&raw_map, &sku_prefix, margin, vat);
+                let converted = engine::convert_row_full(&raw_map, &sku_prefix, margin, discount, vat, &vat_regime, &sequence);
                 let mut map = HashMap::new();
                 map.insert("SKU".to_string(), converted.sku);
                 map.insert("Name".to_string(), converted.name);
@@ -167,7 +168,7 @@ fn save_field_mapping(profile_name: String, mapping: HashMap<String, String>) ->
 }
 
 #[tauri::command]
-fn convert_csv_file(config_param: ConvertConfig) -> Result<ConversionResult, String> {
+fn convert_csv_file(config_param: ConvertConfig, discount: f64, vat_regime: String, sequence: String) -> Result<ConversionResult, String> {
     let content = std::fs::read_to_string(&config_param.input_path).map_err(|e| e.to_string())?;
     let content = content.strip_prefix('\u{feff}').unwrap_or(&content);
     let first_line = content.lines().next().unwrap_or("");
@@ -180,6 +181,7 @@ fn convert_csv_file(config_param: ConvertConfig) -> Result<ConversionResult, Str
     let cfg = config::load_config();
     let margin = cfg.settings.profit_percentage;
     let vat = cfg.settings.iva_percentage;
+
     let sku_prefix = cfg.profiles.get(&cfg.active_profile)
         .and_then(|p| p.get("sku_prefix"))
         .cloned()
@@ -215,7 +217,7 @@ fn convert_csv_file(config_param: ConvertConfig) -> Result<ConversionResult, Str
                 }
             }
 
-            let converted = engine::convert_row_full(&raw_map, &sku_prefix, margin, vat);
+            let converted = engine::convert_row_full(&raw_map, &sku_prefix, margin, discount, vat, &vat_regime, &sequence);
 
             if config_param.exclude_unavailable && converted.status == "not-available" {
                 removed_unavailable += 1;
@@ -258,6 +260,32 @@ fn verify_license(license_key: String) -> Result<license::LicenseInfo, String> {
 }
 
 #[tauri::command]
+fn open_path_in_explorer(path: String) -> Result<bool, String> {
+    #[cfg(target_os = "windows")]
+    {
+        std::process::Command::new("explorer")
+            .arg(&path)
+            .spawn()
+            .map_err(|e| e.to_string())?;
+    }
+    #[cfg(target_os = "macos")]
+    {
+        std::process::Command::new("open")
+            .arg(&path)
+            .spawn()
+            .map_err(|e| e.to_string())?;
+    }
+    #[cfg(target_os = "linux")]
+    {
+        std::process::Command::new("xdg-open")
+            .arg(&path)
+            .spawn()
+            .map_err(|e| e.to_string())?;
+    }
+    Ok(true)
+}
+
+#[tauri::command]
 fn greet(name: &str) -> String {
     format!("Hello, {}! You've been greeted from Rust!", name)
 }
@@ -276,6 +304,7 @@ pub fn run() {
             convert_csv_file,
             sync_store_skus,
             verify_license,
+            open_path_in_explorer,
             greet
         ])
         .run(tauri::generate_context!())
