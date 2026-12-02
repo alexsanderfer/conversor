@@ -340,6 +340,9 @@ def build_categories(
     row: dict,
     mapping: dict = None,
     compiled_rules=None,
+    compiled_hb_rules=None,
+    compiled_brand_rules=None,
+    conversion_mode="all",
 ) -> str:
     """
     Build category hierarchy using field mapping.
@@ -357,6 +360,22 @@ def build_categories(
     familia = get_mapped_value(row, "familia_principal", mapping)
     sub_familia = get_mapped_value(row, "sub_familia", mapping)
     sub_sub_familia = get_mapped_value(row, "sub_sub_familia", mapping)
+    marca = get_mapped_value(row, "marca", mapping)
+
+    if conversion_mode == "destaques":
+        if compiled_hb_rules is None:
+            compiled_hb_rules = get_compiled_highlights_brands_rules()
+        hb_parent = apply_compiled_highlights_brands_rules(familia, sub_familia, compiled_hb_rules)
+        if hb_parent:
+            return format_and_sort_categories([hb_parent])
+        return ""
+    elif conversion_mode == "marcas":
+        if compiled_brand_rules is None:
+            compiled_brand_rules = get_compiled_brands_rules()
+        brand_parent = apply_compiled_brands_rules(marca, familia, sub_familia, compiled_brand_rules)
+        if brand_parent:
+            return format_and_sort_categories([brand_parent])
+        return ""
 
     # Normalizar vírgulas e barras nas categorias do fornecedor
     # (ex: "consolas, brinquedos" → "consolas e brinquedos")
@@ -657,6 +676,9 @@ def convert_row(
     row: dict,
     mapping: dict = None,
     compiled_rules=None,
+    compiled_hb_rules=None,
+    compiled_brand_rules=None,
+    conversion_mode="all",
 ) -> dict:
     """
     Convert a CSV row to Jumpseller format using field mapping.
@@ -692,7 +714,11 @@ def convert_row(
     dest_row["Brand"] = get_mapped_value(row, "marca", mapping)
     dest_row["Barcode"] = get_mapped_value(row, "codigo", mapping)
     dest_row["Categories"] = build_categories(
-        row, mapping, compiled_rules=compiled_rules
+        row, mapping,
+        compiled_rules=compiled_rules,
+        compiled_hb_rules=compiled_hb_rules,
+        compiled_brand_rules=compiled_brand_rules,
+        conversion_mode=conversion_mode,
     )
     dest_row["Images"] = get_mapped_value(row, "imagem", mapping)
     dest_row["Digital"] = "NO"
@@ -723,7 +749,14 @@ def get_output_path(input_path: str, output_dir: str = None) -> str:
     return os.path.join(output_dir, output_name)
 
 
-def process_csv(input_path: str, output_dir: str = None, exclude_unavailable: bool = False, filter_mapped_only: bool = False, filter_to_rules_only: bool = False):
+def process_csv(
+    input_path: str,
+    output_dir: str = None,
+    exclude_unavailable: bool = False,
+    filter_mapped_only: bool = False,
+    filter_to_rules_only: bool = False,
+    conversion_mode: str = "all",
+):
     """
     Converte um CSV para o formato Jumpseller.
 
@@ -734,6 +767,7 @@ def process_csv(input_path: str, output_dir: str = None, exclude_unavailable: bo
         filter_mapped_only: Se True, ignora produtos cuja categoria não foi mapeada
         filter_to_rules_only: Se True e existirem regras nos separadores de Categorias,
                               converte apenas as linhas que correspondem a alguma regra
+        conversion_mode: Modo de conversão ("all", "categorias_i", "categorias_m", "destaques", "marcas")
 
     Returns:
         (linhas_escritas, output_path, linhas_removidas_indisponiveis, linhas_removidas_nao_mapeadas)
@@ -743,6 +777,8 @@ def process_csv(input_path: str, output_dir: str = None, exclude_unavailable: bo
     output_path = get_output_path(input_path, output_dir)
     mapping = load_field_mapping()
     compiled_rules = get_compiled_keyword_rules()
+    compiled_hb_rules = get_compiled_highlights_brands_rules()
+    compiled_brand_rules = get_compiled_brands_rules()
     removed_unavailable = 0
     removed_not_mapped = 0
     removed_not_rule = 0
@@ -758,11 +794,31 @@ def process_csv(input_path: str, output_dir: str = None, exclude_unavailable: bo
             }
             if not any(v.strip() for v in row.values()):
                 continue
-            # Se regras ativas e filtro por regras, verificar se esta linha corresponde a alguma regra
-            if rules_active:
-                familia = get_mapped_value(row, "familia_principal", mapping)
-                sub_familia = get_mapped_value(row, "sub_familia", mapping)
-                sub_sub_familia = get_mapped_value(row, "sub_sub_familia", mapping)
+
+            familia = get_mapped_value(row, "familia_principal", mapping)
+            sub_familia = get_mapped_value(row, "sub_familia", mapping)
+            sub_sub_familia = get_mapped_value(row, "sub_sub_familia", mapping)
+            marca = get_mapped_value(row, "marca", mapping)
+
+            if conversion_mode != "all":
+                matched_mode = False
+                if conversion_mode == "categorias_i":
+                    if apply_compiled_keyword_rules(familia, sub_familia, sub_sub_familia, compiled_rules):
+                        matched_mode = True
+                elif conversion_mode == "categorias_m":
+                    if apply_massive_category_rules(familia, sub_familia, sub_sub_familia):
+                        matched_mode = True
+                elif conversion_mode == "destaques":
+                    if apply_compiled_highlights_brands_rules(familia, sub_familia, compiled_hb_rules):
+                        matched_mode = True
+                elif conversion_mode == "marcas":
+                    if apply_compiled_brands_rules(marca, familia, sub_familia, compiled_brand_rules):
+                        matched_mode = True
+
+                if not matched_mode:
+                    removed_not_rule += 1
+                    continue
+            elif rules_active:
                 matched = False
 
                 # 1. Regras do separador M (massive_category_rules)
@@ -819,7 +875,13 @@ def process_csv(input_path: str, output_dir: str = None, exclude_unavailable: bo
                 if not matched:
                     removed_not_rule += 1
                     continue
-            converted = convert_row(row, mapping, compiled_rules=compiled_rules)
+            converted = convert_row(
+                row, mapping,
+                compiled_rules=compiled_rules,
+                compiled_hb_rules=compiled_hb_rules,
+                compiled_brand_rules=compiled_brand_rules,
+                conversion_mode=conversion_mode,
+            )
             if exclude_unavailable:
                 stock_raw = (converted.get("Stock") or "0").strip()
                 try:
@@ -2340,13 +2402,13 @@ class App(Tk):
         m1_controls.pack(fill="x", pady=2)
         ttk.Label(m1_controls, text="Cat.:").pack(side="left", padx=(0, 2))
         self._adv_cat_m1_var = tk.StringVar()
-        self._adv_cat_m1_combo = ttk.Combobox(m1_controls, textvariable=self._adv_cat_m1_var, width=14)
+        self._adv_cat_m1_combo = ttk.Combobox(m1_controls, textvariable=self._adv_cat_m1_var, width=28)
         self._adv_cat_m1_combo.pack(side="left", fill="x", expand=True, padx=(0, 4))
         self._adv_cat_combo = self._adv_cat_m1_combo
 
         ttk.Label(m1_controls, text="Pai:").pack(side="left", padx=(2, 2))
         self._cat_pai_m1_var = tk.StringVar()
-        self._cat_pai_m1_combo = ttk.Combobox(m1_controls, textvariable=self._cat_pai_m1_var, state="readonly", width=12)
+        self._cat_pai_m1_combo = ttk.Combobox(m1_controls, textvariable=self._cat_pai_m1_var, state="readonly", width=18)
         self._cat_pai_m1_combo.pack(side="left", fill="x", expand=True, padx=(0, 4))
         self._cat_pai_combo = self._cat_pai_m1_combo
 
@@ -2367,12 +2429,12 @@ class App(Tk):
         m2_controls.pack(fill="x", pady=2)
         ttk.Label(m2_controls, text="Cat.:").pack(side="left", padx=(0, 2))
         self._adv_cat_m2_var = tk.StringVar()
-        self._adv_cat_m2_combo = ttk.Combobox(m2_controls, textvariable=self._adv_cat_m2_var, width=14)
+        self._adv_cat_m2_combo = ttk.Combobox(m2_controls, textvariable=self._adv_cat_m2_var, width=28)
         self._adv_cat_m2_combo.pack(side="left", fill="x", expand=True, padx=(0, 4))
 
         ttk.Label(m2_controls, text="Pai:").pack(side="left", padx=(2, 2))
         self._cat_pai_m2_var = tk.StringVar()
-        self._cat_pai_m2_combo = ttk.Combobox(m2_controls, textvariable=self._cat_pai_m2_var, state="readonly", width=12)
+        self._cat_pai_m2_combo = ttk.Combobox(m2_controls, textvariable=self._cat_pai_m2_var, state="readonly", width=18)
         self._cat_pai_m2_combo.pack(side="left", fill="x", expand=True, padx=(0, 4))
 
         ttk.Button(m2_frame, text=translate("Adicionar", self.language), command=self._add_map2_rule, width=12).pack(anchor="e", pady=(4, 0))
@@ -2392,12 +2454,12 @@ class App(Tk):
         m3_controls.pack(fill="x", pady=2)
         ttk.Label(m3_controls, text="subcat.:").pack(side="left", padx=(0, 2))
         self._adv_subcat_m3_var = tk.StringVar()
-        self._adv_subcat_m3_combo = ttk.Combobox(m3_controls, textvariable=self._adv_subcat_m3_var, width=14)
+        self._adv_subcat_m3_combo = ttk.Combobox(m3_controls, textvariable=self._adv_subcat_m3_var, width=28)
         self._adv_subcat_m3_combo.pack(side="left", fill="x", expand=True, padx=(0, 4))
 
         ttk.Label(m3_controls, text="Pai:").pack(side="left", padx=(2, 2))
         self._cat_pai_m3_var = tk.StringVar()
-        self._cat_pai_m3_combo = ttk.Combobox(m3_controls, textvariable=self._cat_pai_m3_var, state="readonly", width=12)
+        self._cat_pai_m3_combo = ttk.Combobox(m3_controls, textvariable=self._cat_pai_m3_var, state="readonly", width=18)
         self._cat_pai_m3_combo.pack(side="left", fill="x", expand=True, padx=(0, 4))
 
         ttk.Button(m3_frame, text=translate("Adicionar", self.language), command=self._add_map3_rule, width=12).pack(anchor="e", pady=(4, 0))
@@ -6629,6 +6691,57 @@ class App(Tk):
             )
             return None
 
+    def _ask_conversion_mode(self) -> str | None:
+        """Pede ao utilizador qual o modo de conversão (Categorias I, M, Destaques, Marcas ou Todas)."""
+        dialog = tk.Toplevel(self)
+        dialog.title(translate("Modo de Conversão", self.language))
+        dialog.geometry("450x300")
+        dialog.resizable(False, False)
+        dialog.transient(self)
+        dialog.grab_set()
+
+        mode_var = tk.StringVar(value="all")
+
+        ttk.Label(
+            dialog,
+            text=translate("Selecione o que pretende converter:", self.language),
+            font=("Segoe UI", 11, "bold"),
+        ).pack(anchor="w", padx=20, pady=(16, 12))
+
+        modes = [
+            ("all", translate("Todas as regras / Conversão completa", self.language)),
+            ("categorias_i", translate("Categorias I (Regras individuais)", self.language)),
+            ("categorias_m", translate("Categorias M (Mapeamento massivo)", self.language)),
+            ("destaques", translate("Destaques (Apenas destaques)", self.language)),
+            ("marcas", translate("Marcas (Apenas marcas)", self.language)),
+        ]
+
+        for val, label in modes:
+            ttk.Radiobutton(
+                dialog, text=label, variable=mode_var, value=val
+            ).pack(anchor="w", padx=30, pady=4)
+
+        btn_frame = ttk.Frame(dialog)
+        btn_frame.pack(fill="x", padx=20, pady=(20, 16))
+
+        result = {"mode": None}
+
+        def _ok():
+            result["mode"] = mode_var.get()
+            dialog.destroy()
+
+        def _cancel():
+            result["mode"] = None
+            dialog.destroy()
+
+        ttk.Button(btn_frame, text=translate("Cancelar", self.language), command=_cancel, width=12).pack(side="left")
+        ttk.Button(btn_frame, text=translate("Converter", self.language), command=_ok, width=15).pack(side="right")
+
+        dialog.bind("<Escape>", lambda _e: _cancel())
+        dialog.protocol("WM_DELETE_WINDOW", _cancel)
+        self.wait_window(dialog)
+        return result["mode"]
+
     def _convert(self):
         if not self._ensure_license():
             return
@@ -6641,9 +6754,12 @@ class App(Tk):
         if confirmacao is not True:
             return
 
-        # Se existem regras nos separadores de Categorias, perguntar ao utilizador que tipo de conversão quer
+        conversion_mode = self._ask_conversion_mode()
+        if conversion_mode is None:
+            return
+
         filter_to_rules_only = False
-        if has_category_rules():
+        if conversion_mode == "all" and has_category_rules():
             resp = messagebox.askyesnocancel(
                 translate("Tipo de Conversão", self.language),
                 translate(
@@ -6658,6 +6774,8 @@ class App(Tk):
             if resp is None:  # Cancelar
                 return
             filter_to_rules_only = resp  # True = Sim (apenas regras), False = Não (completa)
+        elif conversion_mode != "all":
+            filter_to_rules_only = True
 
         self._auto_save_price_settings()
         self.convert_btn.config(state="disabled")
@@ -6676,6 +6794,7 @@ class App(Tk):
                     exclude_unavailable=exclude_unavailable,
                     filter_mapped_only=filter_mapped_only,
                     filter_to_rules_only=filter_to_rules_only,
+                    conversion_mode=conversion_mode,
                 )
                 elapsed = time.time() - start_time
                 if elapsed < 60:
