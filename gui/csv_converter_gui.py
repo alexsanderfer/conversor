@@ -4986,10 +4986,9 @@ class App(Tk):
 
     def _refresh_brand_pai_combo(self):
         try:
-            hb_settings = get_highlights_brands_settings()
-            new_cats = [c.strip() for c in hb_settings.get("new_categories", []) if c.strip()]
+            values = get_all_category_destinations()
             if hasattr(self, "_brand_pai_combo"):
-                self._brand_pai_combo["values"] = new_cats
+                self._brand_pai_combo["values"] = values
         except Exception:
             pass
 
@@ -5323,12 +5322,11 @@ class App(Tk):
         self._refresh_hb_pai_combo()
 
     def _refresh_hb_pai_combo(self):
-        """Preenche o dropdown com as categorias pai já configuradas."""
+        """Preenche o dropdown com as categorias pai já configuradas e subcategorias pai no fim."""
         try:
-            hb_settings = get_highlights_brands_settings()
-            new_cats = [c.strip() for c in hb_settings.get("new_categories", []) if c.strip()]
+            values = get_all_category_destinations()
             if hasattr(self, "_hb_pai_combo"):
-                self._hb_pai_combo["values"] = new_cats
+                self._hb_pai_combo["values"] = values
         except Exception:
             pass
 
