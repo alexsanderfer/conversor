@@ -4366,12 +4366,13 @@ class App(Tk):
         try:
             cat_settings = get_category_settings()
             new_cats = [c.strip() for c in cat_settings.get("new_categories", []) if c.strip()]
+            all_dests = get_all_category_destinations()
             if hasattr(self, "_cat_pai_m1_combo"):
                 self._cat_pai_m1_combo["values"] = new_cats
             if hasattr(self, "_cat_pai_m2_combo"):
                 self._cat_pai_m2_combo["values"] = new_cats
             if hasattr(self, "_cat_pai_m3_combo"):
-                self._cat_pai_m3_combo["values"] = new_cats
+                self._cat_pai_m3_combo["values"] = all_dests
             if hasattr(self, "_cat_pai_combo"):
                 self._cat_pai_combo["values"] = new_cats
         except Exception:
