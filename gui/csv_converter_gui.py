@@ -69,6 +69,7 @@ from core.field_mapping import (
     add_massive_category_rule, save_massive_category_rule, remove_massive_category_rule,
     apply_massive_category_rules,
     has_category_rules,
+    get_sub_categories, set_sub_categories, get_all_category_destinations,
 )
 from core.category_classifier import classify_product, load_rules, save_rules, learn_from_product, learn_from_file_rows
 from core.category_grouping import suggest_groupings
@@ -2345,38 +2346,157 @@ class App(Tk):
             listbox.delete(selection[0])
             self._save_massive_parents()
 
+    def _refresh_subcat_parent_combo(self):
+        settings = get_category_settings()
+        parents = [c.strip() for c in settings.get("new_categories", []) if c.strip()]
+        if hasattr(self, "_subcat_parent_combo"):
+            self._subcat_parent_combo["values"] = parents
+            if parents and not self._subcat_parent_var.get():
+                self._subcat_parent_var.set(parents[0])
+
+    def _refresh_subcat_listbox(self):
+        if not hasattr(self, "_subcat_listbox"):
+            return
+        self._subcat_listbox.delete(0, tk.END)
+        subcats = get_sub_categories()
+        for sc in subcats:
+            if isinstance(sc, dict):
+                p = sc.get("parent", "").strip()
+                s = sc.get("subcat", "").strip()
+                if p and s:
+                    self._subcat_listbox.insert(tk.END, f"{p} > {s}")
+            elif isinstance(sc, str) and sc.strip():
+                self._subcat_listbox.insert(tk.END, sc.strip())
+        self._refresh_subcat_parent_combo()
+        self._refresh_cat_pai_combo()
+
+    def _add_subcat_item(self):
+        parent = self._subcat_parent_var.get().strip()
+        subcat = self._subcat_entry_var.get().strip()
+        if not parent or not subcat:
+            messagebox.showwarning(translate("Atenção", self.language), translate("Selecione a Categoria Pai e insira a Subcategoria pai.", self.language), parent=self)
+            return
+        subcats = get_sub_categories()
+        entry = {"parent": parent, "subcat": subcat}
+        if entry not in subcats and f"{parent} > {subcat}" not in subcats:
+            subcats.append(entry)
+            set_sub_categories(subcats)
+            self._subcat_entry_var.set("")
+            self._refresh_subcat_listbox()
+            self._save_category_settings()
+
+    def _add_subcat_parent_item(self):
+        self._add_cat_new_item()
+        self._refresh_subcat_parent_combo()
+
+    def _remove_subcat_item(self):
+        if not hasattr(self, "_subcat_listbox"):
+            return
+        sel = self._subcat_listbox.curselection()
+        if not sel:
+            return
+        idx = sel[0]
+        subcats = get_sub_categories()
+        if 0 <= idx < len(subcats):
+            subcats.pop(idx)
+            set_sub_categories(subcats)
+            self._refresh_subcat_listbox()
+            self._save_category_settings()
+
     def _build_tab_caturas_individuais(self):
-        """Constrói a aba 'CATEGORIAS i' (individuais) com mapeamento de categorias."""
+        """Constrói a aba 'CATEGORIAS i' (individuais) com mapeamento de categorias e subcategorias pai."""
         frm = ttk.Frame(self.tab_categorias_individuais, padding=6)
         frm.pack(fill="both", expand=True)
 
         ttk.Label(frm, text="Mapeamento", font=("Segoe UI", 11, "bold")).pack(anchor="w", pady=(0, 6))
 
-        # Linha de instrução com seletor de fornecedor ao lado
-        header_row = ttk.Frame(frm)
-        header_row.pack(fill="x", pady=(0, 8))
+        # Top container with two columns (Left: Criar as Categorias Pai, Right: Criar Categorias Pai com Subcategoria)
+        top_container = ttk.Frame(frm)
+        top_container.pack(fill="x", pady=(0, 6))
+        top_container.columnconfigure(0, weight=1)
+        top_container.columnconfigure(1, weight=1)
+
+        # Coluna Esquerda: Criar as Categorias Pai
+        left_panel = ttk.Frame(top_container)
+        left_panel.grid(row=0, column=0, sticky="nsew", padx=(0, 4))
+
+        tk.Label(left_panel, text="Criar as Categorias Pai", font=("Segoe UI", 10, "bold"), fg=GRAY_800, bg=BG_WINDOW).pack(anchor="w", pady=(0, 2))
+
+        header_row = ttk.Frame(left_panel)
+        header_row.pack(fill="x", pady=(0, 4))
         ttk.Label(header_row, text="Crie categorias pai para agrupar as categorias do fornecedor", font=("Segoe UI", 9), foreground=GRAY_600).pack(side="left")
         ttk.Label(header_row, text="  Fornecedor:", font=("Segoe UI", 9)).pack(side="left", padx=(10, 4))
         self._cat_fornecedor_var = tk.StringVar(value=get_active_profile())
-        self._cat_fornecedor_combo = ttk.Combobox(header_row, textvariable=self._cat_fornecedor_var, state="readonly", width=24)
+        self._cat_fornecedor_combo = ttk.Combobox(header_row, textvariable=self._cat_fornecedor_var, state="readonly", width=18)
         self._cat_fornecedor_combo.pack(side="left")
         self._cat_fornecedor_combo.bind("<<ComboboxSelected>>", self._on_cat_fornecedor_change)
         self._refresh_cat_fornecedor_combo()
 
-        # Lista dinâmica de categorias pai (sem limite)
         self._cat_new_listbox = self._build_dynamic_list(
-            parent=frm,
-            label="Categorias Pai",
+            parent=left_panel,
+            label="Categoria Pai",
             values=get_category_settings().get("new_categories", []),
             add_command=self._add_cat_new_item,
             remove_command=self._remove_cat_new_item,
         )
         self._cat_new_entry_var = self._cat_new_listbox._entry_var
 
-        # Manter hierarquia original está sempre activo (não é configurável pelo utilizador)
-        self._cat_use_parent_var = tk.BooleanVar(value=True)
+        # Coluna Direita: Criar Categorias Pai com Subcategoria
+        right_panel = ttk.Frame(top_container)
+        right_panel.grid(row=0, column=1, sticky="nsew", padx=(4, 0))
 
-        ttk.Button(frm, text="Guardar todas as configurações de categorias", command=self._save_category_settings, width=45).pack(anchor="w", pady=(4, 0))
+        tk.Label(right_panel, text="Criar Categorias Pai com Subcategoria", font=("Segoe UI", 10, "bold"), fg=GRAY_800, bg=BG_WINDOW).pack(anchor="w", pady=(0, 2))
+        ttk.Label(right_panel, text="Crie subcategorias para a categoria pai que está visível", font=("Segoe UI", 9), foreground=GRAY_600).pack(anchor="w", pady=(0, 4))
+
+        subcat_inputs = ttk.Frame(right_panel)
+        subcat_inputs.pack(fill="x", pady=(0, 4))
+
+        subcat_row1 = ttk.Frame(subcat_inputs)
+        subcat_row1.pack(fill="x", pady=2)
+        ttk.Label(subcat_row1, text="Categoria Pai:", width=14).pack(side="left", padx=(0, 4))
+        self._subcat_parent_var = tk.StringVar()
+        self._subcat_parent_combo = ttk.Combobox(subcat_row1, textvariable=self._subcat_parent_var, state="readonly", width=22)
+        self._subcat_parent_combo.pack(side="left", fill="x", expand=True, padx=(0, 4))
+        ttk.Button(subcat_row1, text="Adicionar", command=self._add_subcat_parent_item, width=10).pack(side="left")
+
+        subcat_row2 = ttk.Frame(subcat_inputs)
+        subcat_row2.pack(fill="x", pady=2)
+        ttk.Label(subcat_row2, text="Subcategoria pai:", width=14).pack(side="left", padx=(0, 4))
+        self._subcat_entry_var = tk.StringVar()
+        self._subcat_entry = ttk.Entry(subcat_row2, textvariable=self._subcat_entry_var, width=24)
+        self._subcat_entry.pack(side="left", fill="x", expand=True, padx=(0, 4))
+        ttk.Button(subcat_row2, text="Adicionar", command=self._add_subcat_item, width=10).pack(side="left")
+
+        subcat_list_frame = ttk.Frame(right_panel)
+        subcat_list_frame.pack(fill="both", expand=True, pady=(2, 4))
+        self._subcat_listbox = tk.Listbox(
+            subcat_list_frame, height=5, relief="sunken", bg=GRAY_100,
+            font=("Consolas", 9), selectmode="single", exportselection=False,
+        )
+        subcat_scroll = ttk.Scrollbar(subcat_list_frame, orient="vertical", command=self._subcat_listbox.yview)
+        self._subcat_listbox.configure(yscrollcommand=subcat_scroll.set)
+        self._subcat_listbox.pack(side="left", fill="both", expand=True)
+        subcat_scroll.pack(side="right", fill="y")
+        self._refresh_subcat_listbox()
+
+        subcat_btn_row = ttk.Frame(right_panel)
+        subcat_btn_row.pack(fill="x", pady=(2, 0))
+        ttk.Button(subcat_btn_row, text="Remover", command=self._remove_subcat_item, width=10).pack(side="left")
+
+        # Botão Guardar e Aviso a vermelho
+        save_warn_row = ttk.Frame(frm)
+        save_warn_row.pack(fill="x", pady=(6, 4))
+        ttk.Button(save_warn_row, text="Guardar todas as configurações de categorias", command=self._save_category_settings, width=42).pack(side="left", padx=(0, 16))
+        tk.Label(
+            save_warn_row,
+            text="ATENÇÃO: Ao criar categoria pai com subcategoria só aceita até ao 4º nível.",
+            font=("Segoe UI", 9, "bold"),
+            fg="#D32F2F",
+            bg=BG_WINDOW,
+        ).pack(side="left", fill="x")
+
+        # Manter hierarquia original está sempre activo
+        self._cat_use_parent_var = tk.BooleanVar(value=True)
 
         # ---- Três Mapeamentos (Alinhados na Horizontal: Mapeamento 1, Mapeamento 2, Mapeamento 3) ----
         ttk.Separator(frm, orient="horizontal").pack(fill="x", pady=(10, 6))
@@ -5441,6 +5561,9 @@ class App(Tk):
         )
         notas.pack(fill="both", expand=True)
         notas.insert("1.0", """
+        v0.6.19 (2026-12-03)
+        - UI / Categorias I: Adicionada a criação de subcategorias pai (até ao 4º nível), com layout em duas colunas e aviso dedicado.
+        - Conversão: Adicionado seletor de modo de conversão no separador Novo Ficheiro para converter separadamente Destaques, Marcas, Categorias I ou Categorias M.
         v0.6.18 (2026-12-01)
         - UI: Propagação em tempo real das alterações de lucro, desconto, IVA e sequências para todos os previews do programa (Novo Ficheiro, Atualizar Loja, Categorias I, Lucro e Taxas).
         v0.6.17 (2026-12-01)

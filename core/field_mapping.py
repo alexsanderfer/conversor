@@ -503,6 +503,46 @@ def get_category_settings() -> dict:
         return {}
 
 
+def get_sub_categories() -> list:
+    """Retorna as subcategorias pai configuradas por categoria pai."""
+    try:
+        data = _read_config()
+        cats = data.get("settings", {}).get("category_mapping", {})
+        subcats = cats.get("sub_categories", [])
+        return list(subcats) if isinstance(subcats, list) else []
+    except Exception:
+        return []
+
+
+def set_sub_categories(sub_categories: list) -> bool:
+    """Guarda a lista de subcategorias pai."""
+    try:
+        data = _read_config()
+        settings = data.setdefault("settings", {})
+        cats = settings.setdefault("category_mapping", {})
+        cats["sub_categories"] = list(sub_categories)
+        return _write_config(data)
+    except Exception:
+        return False
+
+
+def get_all_category_destinations() -> list:
+    """Retorna todas as categorias pai e subcategorias pai formatadas para seleção."""
+    settings = get_category_settings()
+    parents = [c.strip() for c in settings.get("new_categories", []) if c.strip()]
+    subcats = get_sub_categories()
+    destinations = list(parents)
+    for sc in subcats:
+        if isinstance(sc, dict):
+            p = sc.get("parent", "").strip()
+            s = sc.get("subcat", "").strip()
+            if p and s:
+                destinations.append(f"{p} > {s}")
+        elif isinstance(sc, str) and sc.strip():
+            destinations.append(sc.strip())
+    return destinations
+
+
 def has_category_rules() -> bool:
     """
     Devolve True se existirem regras de mapeamento ativas em qualquer um dos
