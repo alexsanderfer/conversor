@@ -103,6 +103,22 @@ class TestCategoryMappingModes(unittest.TestCase):
         compiled = get_compiled_keyword_rules()
         res = build_categories(row, mapping={}, compiled_rules=compiled)
         self.assertEqual(res, "Tecnologia/Portateis")
+
+    def test_mapping_mode_4_conversion(self):
+        """Mapeamento 4: A categoria e subcategoria do fornecedor desaparecem; segue-se a sub-subcategoria."""
+        from core.field_mapping import add_keyword_rule, set_keyword_rules, set_category_settings, get_compiled_keyword_rules
+        set_keyword_rules([])
+        set_category_settings(new_categories=[])
+        set_massive_category_rules([])
+        add_keyword_rule("", "BLUETOOTH", "Loja - Informática e Acessórios > RECONDICIONADOS PRO", priority=10, mapping_mode=4)
+        row = {
+            "familia_principal": "SOM E LUZ",
+            "sub_familia": "COLUNAS",
+            "sub_sub_familia": "BLUETOOTH"
+        }
+        compiled = get_compiled_keyword_rules()
+        res = build_categories(row, mapping={}, compiled_rules=compiled)
+        self.assertEqual(res, "Loja - Informática e Acessórios/RECONDICIONADOS PRO/BLUETOOTH")
         import tempfile
         from gui.csv_converter_gui import process_csv
         add_massive_category_rule(

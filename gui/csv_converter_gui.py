@@ -5645,6 +5645,9 @@ class App(Tk):
         )
         notas.pack(fill="both", expand=True)
         notas.insert("1.0", """
+        v0.6.22 (2026-12-04)
+        - Correção: Ajustada a formatação do Mapeamento 4 para omitir a categoria e subcategoria do fornecedor, ligando a subcategoria pai diretamente à sub-subcategoria (folha) do fornecedor, ideal para catálogos com 3 níveis (ex: Viptrónica).
+        - Adicionado teste unitário para o Mapeamento 4.
         v0.6.21 (2026-12-04)
         - Correção: Implementado o Mapeamento 4 definitivo para formato Viptrónica (subcategoria pai + sub-subcategoria do fornecedor, omitindo categoria e subcategoria do fornecedor).
         - Correção: Atualização instantânea dos menus de seleção de categorias ao adicionar novas categorias pai ou subcategorias pai.
