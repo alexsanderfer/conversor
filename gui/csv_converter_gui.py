@@ -645,6 +645,16 @@ def build_categories(
                 if not result:
                     result = [kw_parent]
                 return format_and_sort_categories(result)
+            elif mapping_mode == 4:
+                # Mapeamento 4: A categoria e subcategoria do fornecedor desaparecem, segue-se a sub-subcategoria
+                target_leaf = sub_sub_familia if sub_sub_familia else sub_familia
+                if target_leaf:
+                    cat4 = f"{kw_parent}/{target_leaf}"
+                    parts = cat4.split('/')
+                    if len(parts) > 4:
+                        cat4 = '/'.join(parts[:4])
+                    return format_and_sort_categories([cat4])
+                return format_and_sort_categories([kw_parent])
             else:
                 # Mapeamento 1 (Padrão / mapping_mode = 2): Categoria única passa a ser filha da pai e arrasta as subcategorias
                 result = [kw_parent]
@@ -2320,6 +2330,10 @@ class App(Tk):
         self._cat_new_listbox._listbox.insert(tk.END, value)
         self._cat_new_listbox._entry_var.set("")
         self._save_category_settings()
+        self._refresh_cat_pai_combo()
+        self._refresh_subcat_parent_combo()
+        self._refresh_cat_adv_combos()
+        self._refresh_massive_parent_combo()
 
     def _remove_cat_new_item(self, listbox):
         """Remove o item selecionado da lista dinâmica de categorias pai."""
@@ -2498,7 +2512,7 @@ class App(Tk):
         # Manter hierarquia original está sempre activo
         self._cat_use_parent_var = tk.BooleanVar(value=True)
 
-        # ---- Três Mapeamentos (Alinhados na Horizontal: Mapeamento 1, Mapeamento 2, Mapeamento 3) ----
+        # ---- Quatro Mapeamentos (Alinhados na Horizontal: Mapeamento 1, Mapeamento 2, Mapeamento 3, Mapeamento 4) ----
         ttk.Separator(frm, orient="horizontal").pack(fill="x", pady=(10, 6))
 
         map_container = ttk.Frame(frm)
@@ -2506,10 +2520,12 @@ class App(Tk):
         map_container.columnconfigure(0, weight=1)
         map_container.columnconfigure(1, weight=1)
         map_container.columnconfigure(2, weight=1)
+        map_container.columnconfigure(3, weight=1)
 
         # Mapeamento 1
-        m1_frame = ttk.Labelframe(map_container, text=translate("Mapeamento 1: Uma categoria única vai para a categoria pai.", self.language), padding=6)
+        m1_frame = ttk.Labelframe(map_container, padding=6)
         m1_frame.grid(row=0, column=0, sticky="nsew", padx=(0, 3))
+        tk.Label(m1_frame, text=translate("Mapeamento 1: Uma categoria única vai para a categoria pai.", self.language), font=("Segoe UI", 9, "bold"), fg=GRAY_800, bg=BG_WINDOW).pack(anchor="w", pady=(0, 2))
 
         ttk.Label(
             m1_frame,
@@ -2535,8 +2551,9 @@ class App(Tk):
         ttk.Button(m1_frame, text=translate("Adicionar", self.language), command=self._add_map1_rule, width=12).pack(anchor="e", pady=(4, 0))
 
         # Mapeamento 2
-        m2_frame = ttk.Labelframe(map_container, text=translate("Mapeamento 2: Todas as subcategorias são agrupadas numa categoria pai.", self.language), padding=6)
+        m2_frame = ttk.Labelframe(map_container, padding=6)
         m2_frame.grid(row=0, column=1, sticky="nsew", padx=(3, 3))
+        tk.Label(m2_frame, text=translate("Mapeamento 2: Todas as subcategorias são agrupadas numa categoria pai.", self.language), font=("Segoe UI", 9, "bold"), fg=GRAY_800, bg=BG_WINDOW).pack(anchor="w", pady=(0, 2))
 
         ttk.Label(
             m2_frame,
@@ -2560,8 +2577,9 @@ class App(Tk):
         ttk.Button(m2_frame, text=translate("Adicionar", self.language), command=self._add_map2_rule, width=12).pack(anchor="e", pady=(4, 0))
 
         # Mapeamento 3
-        m3_frame = ttk.Labelframe(map_container, text=translate("Mapeamento 3: Uma subcategoria única vai para a categoria pai.", self.language), padding=6)
-        m3_frame.grid(row=0, column=2, sticky="nsew", padx=(3, 0))
+        m3_frame = ttk.Labelframe(map_container, padding=6)
+        m3_frame.grid(row=0, column=2, sticky="nsew", padx=(3, 3))
+        tk.Label(m3_frame, text=translate("Mapeamento 3: Uma subcategoria única vai para a categoria pai.", self.language), font=("Segoe UI", 9, "bold"), fg=GRAY_800, bg=BG_WINDOW).pack(anchor="w", pady=(0, 2))
 
         ttk.Label(
             m3_frame,
@@ -2583,6 +2601,32 @@ class App(Tk):
         self._cat_pai_m3_combo.pack(side="left", fill="x", expand=True, padx=(0, 4))
 
         ttk.Button(m3_frame, text=translate("Adicionar", self.language), command=self._add_map3_rule, width=12).pack(anchor="e", pady=(4, 0))
+
+        # Mapeamento 4
+        m4_frame = ttk.Labelframe(map_container, padding=6)
+        m4_frame.grid(row=0, column=3, sticky="nsew", padx=(3, 0))
+        tk.Label(m4_frame, text=translate("Mapeamento 4: Uma sub-subcategoria única vai para a subcategoria pai.", self.language), font=("Segoe UI", 9, "bold"), fg=GRAY_800, bg=BG_WINDOW).pack(anchor="w", pady=(0, 2))
+
+        ttk.Label(
+            m4_frame,
+            text=translate("Todas as subcategorias da subcategoria são agrupadas na subcategoria pai.", self.language),
+            font=("Segoe UI", 8),
+            foreground=GRAY_600
+        ).pack(anchor="w", pady=(0, 4))
+
+        m4_controls = ttk.Frame(m4_frame)
+        m4_controls.pack(fill="x", pady=2)
+        ttk.Label(m4_controls, text="subcat.:").pack(side="left", padx=(0, 2))
+        self._adv_subcat_m4_var = tk.StringVar()
+        self._adv_subcat_m4_combo = ttk.Combobox(m4_controls, textvariable=self._adv_subcat_m4_var, width=28)
+        self._adv_subcat_m4_combo.pack(side="left", fill="x", expand=True, padx=(0, 4))
+
+        ttk.Label(m4_controls, text="Pai:").pack(side="left", padx=(2, 2))
+        self._cat_pai_m4_var = tk.StringVar()
+        self._cat_pai_m4_combo = ttk.Combobox(m4_controls, textvariable=self._cat_pai_m4_var, state="readonly", width=18)
+        self._cat_pai_m4_combo.pack(side="left", fill="x", expand=True, padx=(0, 4))
+
+        ttk.Button(m4_frame, text=translate("Adicionar", self.language), command=self._add_map4_rule, width=12).pack(anchor="e", pady=(4, 0))
 
         self._refresh_cat_pai_combo()
 
@@ -4358,11 +4402,13 @@ class App(Tk):
             pass
         self._refresh_cat_pai_combo()
         self._refresh_cat_fornecedor_combo()
+        self._refresh_subcat_parent_combo()
+        self._refresh_subcat_listbox()
         # Atualizar o dropdown da aba CATEGORIAS M com as novas categorias pai
         self._refresh_massive_parent_combo()
 
     def _refresh_cat_pai_combo(self):
-        """Preenche os dropdowns de categoria pai (M1, M2, M3) com as categorias configuradas."""
+        """Preenche os dropdowns de categoria pai (M1, M2, M3, M4) com as categorias configuradas."""
         try:
             cat_settings = get_category_settings()
             new_cats = [c.strip() for c in cat_settings.get("new_categories", []) if c.strip()]
@@ -4373,6 +4419,8 @@ class App(Tk):
                 self._cat_pai_m2_combo["values"] = new_cats
             if hasattr(self, "_cat_pai_m3_combo"):
                 self._cat_pai_m3_combo["values"] = all_dests
+            if hasattr(self, "_cat_pai_m4_combo"):
+                self._cat_pai_m4_combo["values"] = all_dests
             if hasattr(self, "_cat_pai_combo"):
                 self._cat_pai_combo["values"] = new_cats
         except Exception:
@@ -4382,12 +4430,15 @@ class App(Tk):
         try:
             unique_cats = getattr(self, "_unique_categories", [])
             subcat_cats = getattr(self, "_subcat_categories", [])
+            subsubcat_cats = getattr(self, "_massive_subsubcat_categories", [])
             if hasattr(self, "_adv_cat_m1_combo"):
                 self._adv_cat_m1_combo["values"] = unique_cats
             if hasattr(self, "_adv_cat_m2_combo"):
                 self._adv_cat_m2_combo["values"] = unique_cats
             if hasattr(self, "_adv_subcat_m3_combo"):
                 self._adv_subcat_m3_combo["values"] = subcat_cats
+            if hasattr(self, "_adv_subcat_m4_combo"):
+                self._adv_subcat_m4_combo["values"] = subcat_cats + subsubcat_cats
             if hasattr(self, "_adv_cat_combo"):
                 self._adv_cat_combo["values"] = unique_cats
             if hasattr(self, "_adv_subcat_combo"):
@@ -4467,6 +4518,26 @@ class App(Tk):
                 self._filter_categories()
                 self._refresh_cat_preview()
                 messagebox.showinfo(translate("Guardado", self.language), translate("Regra de Mapeamento 3 adicionada com sucesso.", self.language), parent=self)
+            else:
+                messagebox.showerror(translate("Erro", self.language), translate("Não foi possível guardar a regra.", self.language), parent=self)
+        except Exception as e:
+            messagebox.showerror(translate("Erro", self.language), f"{translate('Erro', self.language)}: {e}", parent=self)
+
+    def _add_map4_rule(self):
+        """Mapeamento 4: Uma sub-subcategoria única vai para a subcategoria pai (mapping_mode=4)."""
+        subcat_in = self._adv_subcat_m4_var.get().strip() if hasattr(self, "_adv_subcat_m4_var") else ""
+        parent_cat = self._cat_pai_m4_combo.get().strip() if hasattr(self, "_cat_pai_m4_combo") else ""
+        if not subcat_in or not parent_cat:
+            messagebox.showwarning(translate("Atenção", self.language), translate("Preencha a Subcategoria e selecione a Subcategoria Pai de destino.", self.language), parent=self)
+            return
+        try:
+            if add_keyword_rule("", subcat_in, parent_cat, priority=10, mapping_mode=4):
+                self._adv_subcat_m4_var.set("")
+                self._cat_pai_m4_combo.set("")
+                self._refresh_adv_rules_list()
+                self._filter_categories()
+                self._refresh_cat_preview()
+                messagebox.showinfo(translate("Guardado", self.language), translate("Regra de Mapeamento 4 adicionada com sucesso.", self.language), parent=self)
             else:
                 messagebox.showerror(translate("Erro", self.language), translate("Não foi possível guardar a regra.", self.language), parent=self)
         except Exception as e:
@@ -5560,6 +5631,10 @@ class App(Tk):
         )
         notas.pack(fill="both", expand=True)
         notas.insert("1.0", """
+        v0.6.20 (2026-12-04)
+        - UI / Categorias I: Adicionado o Mapeamento 4 para sub-subcategorias mapeadas diretamente em subcategorias pai.
+        - UI / Categorias I: Os 4 títulos dos mapeamentos aparecem em Negrito (Bold).
+        - Correção: Atualização automática imediata da lista de categorias pai e subcategorias pai criadas sem necessidade de reiniciar.
         v0.6.19 (2026-12-03)
         - UI / Categorias I: Adicionada a criação de subcategorias pai (até ao 4º nível), com layout em duas colunas e aviso dedicado.
         - Conversão: Adicionado seletor de modo de conversão no separador Novo Ficheiro para converter separadamente Destaques, Marcas, Categorias I ou Categorias M.
