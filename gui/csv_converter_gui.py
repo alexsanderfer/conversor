@@ -595,7 +595,7 @@ def build_categories(
     except Exception:
         pass
 
-    # Mapeamento avançado por Categoria e Subcategoria (Modos 1, 2 e 3)
+    # Mapeamento avançado por Categoria e Subcategoria (Modos 1, 2, 3 e 4)
     try:
         familia = get_mapped_value(row, "familia_principal", mapping)
         sub_familia = get_mapped_value(row, "sub_familia", mapping)
@@ -609,6 +609,10 @@ def build_categories(
                 familia, sub_familia, sub_sub_familia, return_rule_type=True
             )
         if kw_parent:
+            # Normalizar o destino (kw_parent) para usar "/" em vez de ">"
+            # (as subcategorias pai guardadas usam " > " internamente; o Jumpseller exige "/")
+            kw_parent = str(kw_parent).replace(" > ", "/").replace(" >", "/").replace("> ", "/")
+
             if mapping_mode == 1:
                 # Mapeamento 1: Não envia a categoria única, apenas as subcategorias sob a categoria pai (Pai > Subcategorias)
                 result = []
@@ -627,26 +631,36 @@ def build_categories(
                 if not result:
                     result = [kw_parent]
                 return format_and_sort_categories(result)
-            elif mapping_mode == 3:
-                # Mapeamento 3: Envia apenas a subcategoria para a categoria pai escolhida (Pai > Subcategoria)
+            elif mapping_mode == 2:
+                # Mapeamento 2: Todas as subcategorias são agrupadas numa categoria pai (sem a categoria do fornecedor)
                 result = []
+                if sub_familia:
+                    cat2 = f"{kw_parent}/{sub_familia}"
+                    parts = cat2.split('/')
+                    if len(parts) > 4:
+                        cat2 = '/'.join(parts[:4])
+                    result.append(cat2)
                 if sub_sub_familia and sub_familia:
                     cat3 = f"{kw_parent}/{sub_familia}/{sub_sub_familia}"
                     parts = cat3.split('/')
                     if len(parts) > 4:
                         cat3 = '/'.join(parts[:4])
                     result.append(cat3)
-                elif sub_familia:
-                    cat2 = f"{kw_parent}/{sub_familia}"
-                    parts = cat2.split('/')
-                    if len(parts) > 4:
-                        cat2 = '/'.join(parts[:4])
-                    result.append(cat2)
                 if not result:
                     result = [kw_parent]
                 return format_and_sort_categories(result)
+            elif mapping_mode == 3:
+                # Mapeamento 3: A subcategoria do fornecedor desaparece; segue-se apenas a sub-subcategoria (ou subcategoria)
+                target_leaf = sub_sub_familia if sub_sub_familia else sub_familia
+                if target_leaf:
+                    cat3 = f"{kw_parent}/{target_leaf}"
+                    parts = cat3.split('/')
+                    if len(parts) > 4:
+                        cat3 = '/'.join(parts[:4])
+                    return format_and_sort_categories([cat3])
+                return format_and_sort_categories([kw_parent])
             elif mapping_mode == 4:
-                # Mapeamento 4: A categoria e subcategoria do fornecedor desaparecem, segue-se a sub-subcategoria
+                # Mapeamento 4: A categoria e subcategoria do fornecedor desaparecem; segue-se apenas a sub-subcategoria (ou subcategoria)
                 target_leaf = sub_sub_familia if sub_sub_familia else sub_familia
                 if target_leaf:
                     cat4 = f"{kw_parent}/{target_leaf}"
@@ -5631,6 +5645,9 @@ class App(Tk):
         )
         notas.pack(fill="both", expand=True)
         notas.insert("1.0", """
+        v0.6.21 (2026-12-04)
+        - Correção: Implementado o Mapeamento 4 definitivo para formato Viptrónica (subcategoria pai + sub-subcategoria do fornecedor, omitindo categoria e subcategoria do fornecedor).
+        - Correção: Atualização instantânea dos menus de seleção de categorias ao adicionar novas categorias pai ou subcategorias pai.
         v0.6.20 (2026-12-04)
         - UI / Categorias I: Adicionado o Mapeamento 4 para sub-subcategorias mapeadas diretamente em subcategorias pai.
         - UI / Categorias I: Os 4 títulos dos mapeamentos aparecem em Negrito (Bold).
